@@ -464,3 +464,57 @@ class TestSaleCommissionProductCriteria(TestSaleCommission):
         added_agent_line = refund.invoice_line_ids.agent_ids - agent_line
         self.assertEqual(added_agent_line.applied_commission_item_id, self.com_item_1)
         self.assertEqual(added_agent_line.amount, -20)
+
+    def test_item_customer(self):
+        """A rule for customers applies to each of them before the rules for every
+        customer at its own product level only, matched on the commercial partner."""
+        partner3 = self.env["res.partner"].create({"name": "Test partner 3"})
+        customer_items = self.env["commission.item"].create(
+            [
+                {
+                    "commission_id": self.rules_commission_id.id,
+                    "based_on": "sol",
+                    "applied_on": "3_global",
+                    "commission_type": "fixed",
+                    "fixed_amount": 7,
+                    "partner_ids": [Command.set((self.partner | partner3).ids)],
+                },
+                {
+                    "commission_id": self.rules_commission_id.id,
+                    "based_on": "sol",
+                    "applied_on": "1_product",
+                    "commission_type": "fixed",
+                    "fixed_amount": 3,
+                    "product_tmpl_id": self.product_template_4.id,
+                    "partner_ids": [Command.set(self.partner.ids)],
+                },
+            ]
+        )
+        address = self.env["res.partner"].create(
+            {"name": "Invoice address", "parent_id": self.partner.id, "type": "invoice"}
+        )
+        product_4_first = self.product_template_4.product_variant_id
+        expected = {
+            address: {self.product_1: 7, product_4_first: 3, self.product_5: 20},
+            partner3: {self.product_1: 7, product_4_first: 50, self.product_5: 20},
+            self.partner2: {
+                self.product_1: 10,
+                product_4_first: 50,
+                self.product_5: 20,
+            },
+        }
+        for partner, amounts in expected.items():
+            for product, amount in amounts.items():
+                invoice = self._create_invoice_no_co(product, partner)
+                self.assertEqual(
+                    invoice.invoice_line_ids.agent_ids.amount,
+                    amount,
+                    f"{partner.name} / {product.name}",
+                )
+        so = self._create_sale_order_no_co(self.product_1, self.partner)
+        so.recompute_lines_agents()
+        self.assertEqual(so.order_line.agent_ids.amount, 7)
+        so.partner_invoice_id = self.partner2
+        self.assertEqual(so.order_line.agent_ids.amount, 10)
+        with self.assertRaises(ValidationError):
+            customer_items[0].partner_ids = [Command.link(address.id)]

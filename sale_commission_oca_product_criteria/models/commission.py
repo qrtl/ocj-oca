@@ -86,7 +86,10 @@ class Commission(models.Model):
 class CommissionItem(models.Model):
     _name = "commission.item"
     _description = "Commission Item"
-    _order = "applied_on, min_qty desc, based_on, categ_id desc, sequence, id desc"
+    _order = (
+        "applied_on, has_partner desc, min_qty desc, based_on, categ_id desc, "
+        "sequence, id desc"
+    )
 
     sequence = fields.Integer(
         default=10,
@@ -123,6 +126,17 @@ class CommissionItem(models.Model):
         "products belonging to this category or its children categories. "
         "Keep empty otherwise.",
     )
+    partner_ids = fields.Many2many(
+        "res.partner",
+        string="Customers",
+        domain=["|", ("is_company", "=", True), ("parent_id", "=", False)],
+        help="Specify customers if this rule only applies to the orders and "
+        "invoices of these customers. Keep empty otherwise. A rule for "
+        "customers applies before the rules for every customer at the same "
+        "product level.",
+    )
+    # Stored to order the rules on, which a many2many cannot be
+    has_partner = fields.Boolean(compute="_compute_has_partner", store=True)
     based_on = fields.Selection(
         [("sol", "Any Sale Order Line")],
         required=True,
@@ -192,6 +206,11 @@ class CommissionItem(models.Model):
         compute="_compute_commission_item_name_value",
     )
 
+    @api.depends("partner_ids")
+    def _compute_has_partner(self):
+        for item in self:
+            item.has_partner = bool(item.partner_ids)
+
     @api.depends(
         "applied_on",
         "categ_id",
@@ -246,6 +265,21 @@ class CommissionItem(models.Model):
                 raise ValidationError(
                     self.env._("The start date cannot be after the end date.")
                 )
+
+    @api.constrains("partner_ids")
+    def _check_partner_commercial(self):
+        # Documents are matched on their commercial partner, so a rule set on
+        # a contact would never apply.
+        partners = self.partner_ids.filtered(lambda p: p.commercial_partner_id != p)
+        if partners:
+            raise ValidationError(
+                self.env._(
+                    "The customers of a rule must be companies or individuals"
+                    " without a parent company, not contacts or addresses:"
+                    " %(partners)s",
+                    partners=", ".join(partners.mapped("display_name")),
+                )
+            )
 
     @api.constrains("applied_on", "product_id", "product_tmpl_id", "categ_id")
     def _check_product_consistency(self):
