@@ -409,11 +409,13 @@ the rules does not matter.</p>
 Security Rules</em>, as a user with the <em>Administration / Settings</em> access
 right, and create a rule:</p>
 <ul class="simple">
-<li><strong>Domain</strong>: the move lines the rule applies to, for example <em>Source
-Location is child of WH/Stock</em> and <em>Destination Location Type =
-Inventory Loss</em>. An exception to the rule is written here as well, for
-example <em>Move &gt; Purchase Order Line is not set</em>. An empty domain
-applies the rule to every move line.</li>
+<li><strong>Domain</strong>: the move lines the rule applies to, for example
+<em>Destination Location Type = Inventory Loss</em>. An exception to the rule
+is written here as well, for example <em>Move &gt; Purchase Order Line is
+not set</em>. An empty domain applies the rule to every move line. To name
+a location together with the locations under it, use the <tt class="docutils literal">child_of</tt>
+operator, which the domain editor only takes in its code editor
+(developer mode).</li>
 <li><strong>Allowed Groups</strong>: the groups whose users can complete the move lines
 the rule applies to.</li>
 </ul>

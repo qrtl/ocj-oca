@@ -2,11 +2,13 @@ Go to *Inventory \> Configuration \> Warehouse Management \> Stock Move
 Security Rules*, as a user with the *Administration / Settings* access
 right, and create a rule:
 
-- **Domain**: the move lines the rule applies to, for example *Source
-  Location is child of WH/Stock* and *Destination Location Type =
-  Inventory Loss*. An exception to the rule is written here as well, for
-  example *Move \> Purchase Order Line is not set*. An empty domain
-  applies the rule to every move line.
+- **Domain**: the move lines the rule applies to, for example
+  *Destination Location Type = Inventory Loss*. An exception to the rule
+  is written here as well, for example *Move \> Purchase Order Line is
+  not set*. An empty domain applies the rule to every move line. To name
+  a location together with the locations under it, use the `child_of`
+  operator, which the domain editor only takes in its code editor
+  (developer mode).
 - **Allowed Groups**: the groups whose users can complete the move lines
   the rule applies to.
 
