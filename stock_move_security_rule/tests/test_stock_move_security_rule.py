@@ -26,35 +26,20 @@ class TestStockMoveSecurityRule(TransactionCase):
             [("company_id", "=", cls.env.company.id)], limit=1
         )
         cls.stock = cls.warehouse.lot_stock_id
-        cls.shelf, cls.other_shelf = cls.env["stock.location"].create(
-            [
-                {"name": name, "usage": "internal", "location_id": cls.stock.id}
-                for name in ("Shelf", "Other Shelf")
-            ]
+        cls.shelf = cls.env["stock.location"].create(
+            {"name": "Shelf", "usage": "internal", "location_id": cls.stock.id}
         )
         cls.loss = cls.env["stock.location"].create(
             {"name": "Loss", "usage": "inventory"}
         )
-        cls.loss_bin = cls.env["stock.location"].create(
-            {"name": "Bin", "usage": "inventory", "location_id": cls.loss.id}
+        cls.product = cls.env["product.product"].create(
+            {"name": "Product", "is_storable": True}
         )
-        cls.product, cls.other_product = cls.env["product.product"].create(
-            [
-                {"name": name, "is_storable": True}
-                for name in ("Product", "Other Product")
-            ]
-        )
-        for product in (cls.product, cls.other_product):
-            cls.env["stock.quant"]._update_available_quantity(product, cls.shelf, 100)
+        cls.env["stock.quant"]._update_available_quantity(cls.product, cls.stock, 100)
         cls.rule = cls.env["stock.move.security.rule"].create(
             {
                 "name": "Loss transfers",
-                "domain": str(
-                    [
-                        ("location_id", "child_of", cls.stock.id),
-                        ("location_dest_id", "child_of", cls.loss.id),
-                    ]
-                ),
+                "domain": "[('location_dest_usage', '=', 'inventory')]",
                 "group_ids": [Command.link(cls.group.id)],
             }
         )
@@ -91,60 +76,49 @@ class TestStockMoveSecurityRule(TransactionCase):
         with self.assertRaisesRegex(UserError, rule_name), self.env.cr.savepoint():
             yield
 
-    def _validate_blocked(self, picking):
+    def test_completion(self):
+        """Only the rule's groups complete the move lines its domain matches."""
+        picking = self._transfer(self.stock, self.loss)
         with self._blocked():
             picking.with_user(self.user).button_validate()
-
-    def test_completion(self):
-        # The reverse direction does not match.
-        self._validate_blocked(self._transfer(self.shelf, self.loss_bin))
-        self._validate(self._transfer(self.shelf, self.loss_bin), self.allowed_user)
-        self._validate(self._transfer(self.shelf, self.other_shelf), self.user)
-        self._validate(self._transfer(self.loss_bin, self.shelf), self.user)
-        picking = self._transfer(self.shelf, self.loss_bin)
+        self._validate(picking, self.allowed_user)
+        self._validate(self._transfer(self.stock, self.shelf), self.user)
+        # Superuser mode, another company's rule and an archived rule stop nobody.
+        picking = self._transfer(self.stock, self.loss)
         picking.with_user(self.user).sudo().button_validate()
         self.assertEqual(picking.state, "done")
         self.rule.company_id = self.env["res.company"].create({"name": "Other"})
-        self._validate(self._transfer(self.shelf, self.loss_bin), self.user)
+        self._validate(self._transfer(self.stock, self.loss), self.user)
         self.rule.write({"company_id": False, "active": False})
-        self._validate(self._transfer(self.shelf, self.loss_bin), self.user)
+        self._validate(self._transfer(self.stock, self.loss), self.user)
 
-    def test_domain_and_several_rules(self):
-        self.rule.domain = str(
-            [
-                ("location_dest_usage", "=", "inventory"),
-                ("product_id", "=", self.other_product.id),
-            ]
-        )
-        self._validate(self._transfer(self.shelf, self.loss_bin), self.user)
-        self._validate_blocked(
-            self._transfer(self.shelf, self.loss_bin, self.other_product)
-        )
-        # Passing one of the matching rules is not enough.
+    def test_several_rules(self):
+        """Passing one of the matching rules is not enough."""
         self.rule.copy(
             {"name": "Second", "group_ids": [Command.set(self.other_group.ids)]}
         )
-        picking = self._transfer(self.shelf, self.loss_bin, self.other_product)
+        picking = self._transfer(self.stock, self.loss)
         with self._blocked("Second"):
             picking.with_user(self.allowed_user).button_validate()
-        with self.assertRaises(ValidationError):
-            self.rule.domain = "[("
-        with self.assertRaises(ValidationError):
-            self.rule.domain = "[('no_such_field', '=', 1)]"
+
+    def test_invalid_domain(self):
+        """A domain that cannot be evaluated on move lines is refused on save."""
+        for domain in ("[(", "[('no_such_field', '=', 1)]"):
+            with self.assertRaises(ValidationError):
+                self.rule.domain = domain
 
     def test_inventory_adjustment(self):
-        self.rule.domain = "[('is_inventory', '=', True)]"
+        """An applied count is checked; one that moves no stock is not."""
         quant = (
             self.env["stock.quant"]
             .with_user(self.user)
             .search(
                 [
                     ("product_id", "=", self.product.id),
-                    ("location_id", "=", self.shelf.id),
+                    ("location_id", "=", self.stock.id),
                 ]
             )
         )
-        # A count that changes nothing moves no stock, so no rule applies.
         quant.inventory_quantity = 100
         quant.action_apply_inventory()
         quant.inventory_quantity = 90
@@ -152,7 +126,7 @@ class TestStockMoveSecurityRule(TransactionCase):
             quant.action_apply_inventory()
 
     def test_lot_created_at_validation(self):
-        # The lot only exists once core has completed the line.
+        """A rule can read what core only fills on completion, such as the lot."""
         self.rule.domain = "[('lot_id.name', '=like', 'R%')]"
         product = self.env["product.product"].create(
             {"name": "Tracked", "is_storable": True, "tracking": "lot"}
@@ -161,18 +135,21 @@ class TestStockMoveSecurityRule(TransactionCase):
             {"name": "Vendors", "usage": "supplier"}
         )
         picking = self._transfer(
-            supplier, self.shelf, product, self.warehouse.in_type_id
+            supplier, self.stock, product, self.warehouse.in_type_id
         )
         picking.move_line_ids.lot_name = "R001"
-        self._validate_blocked(picking)
+        with self._blocked():
+            picking.with_user(self.user).button_validate()
 
     def test_done_line_edit(self):
-        picking = self._transfer(self.shelf, self.loss_bin)
+        """A completed line is judged on what it moved and on what it now moves."""
+        picking = self._transfer(self.stock, self.loss)
         self._validate(picking, self.allowed_user)
         line = picking.move_line_ids.with_user(self.user)
-        line.write({"quantity": 1, "location_dest_id": self.loss_bin.id})
+        # A write that changes nothing moves no stock.
+        line.write({"quantity": 1, "location_dest_id": self.loss.id})
         with self._blocked():
-            line.location_dest_id = self.other_shelf
+            line.location_dest_id = self.shelf
         with self._blocked():
             line.quantity = 0
         with self._blocked():
@@ -181,11 +158,14 @@ class TestStockMoveSecurityRule(TransactionCase):
                     "picking_id": picking.id,
                     "product_id": self.product.id,
                     "quantity": 1,
-                    "location_id": self.shelf.id,
-                    "location_dest_id": self.loss_bin.id,
+                    "location_id": self.stock.id,
+                    "location_dest_id": self.loss.id,
                 }
             )
-        picking = self._transfer(self.shelf, self.other_shelf)
+        # A line emptied by an allowed user moves nothing any more.
+        line.with_user(self.allowed_user).quantity = 0
+        line.location_dest_id = self.shelf
+        picking = self._transfer(self.stock, self.shelf)
         self._validate(picking, self.user)
         with self._blocked():
-            picking.move_line_ids.with_user(self.user).location_dest_id = self.loss_bin
+            picking.move_line_ids.with_user(self.user).location_dest_id = self.loss

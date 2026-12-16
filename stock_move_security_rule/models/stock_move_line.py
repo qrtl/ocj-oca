@@ -23,6 +23,7 @@ class StockMoveLine(models.Model):
     @api.model_create_multi
     def create(self, vals_list):
         lines = super().create(vals_list)
+        # A line added to a transfer or move that is already done moves stock at once.
         done_lines = lines.filtered(lambda line: line.state == "done")
         done_lines._raise_security_rule_failures(done_lines._security_rule_failures())
         return lines
@@ -30,6 +31,7 @@ class StockMoveLine(models.Model):
     def write(self, vals):
         if self.env.su or not vals.keys() & {"quant_id", *STOCK_FIELDS}:
             return super().write(vals)
+        # A done line edited, for example on an unlocked transfer, moves stock again.
         done_lines = self.filtered(lambda line: line.state == "done")
         values_before = {line.id: line._stock_values() for line in done_lines}
         failures = done_lines._security_rule_failures()
