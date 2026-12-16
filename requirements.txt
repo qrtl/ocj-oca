@@ -3,4 +3,6 @@ PyYAML
 jaconv
 jsonschema
 openupgradelib
+pysaml2
 requests
+responses
