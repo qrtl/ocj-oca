@@ -14,3 +14,5 @@ are not linked to a purchase order.
 When several rules apply to a move line, the user must be allowed by
 every one of them. A rule can therefore only restrict, and the order of
 the rules does not matter.
+
+Operations run as superuser are not checked.

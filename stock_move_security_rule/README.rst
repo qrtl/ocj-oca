@@ -49,6 +49,8 @@ When several rules apply to a move line, the user must be allowed by
 every one of them. A rule can therefore only restrict, and the order of
 the rules does not matter.
 
+Operations run as superuser are not checked.
+
 **Table of contents**
 
 .. contents::
@@ -73,14 +75,23 @@ right, and create a rule:
 
 No rule is created at installation.
 
+Usage
+=====
+
+Users work as usual. When a user completes a transfer, a scrap or an
+inventory adjustment with a move line that a rule applies to, and is in
+none of the groups of that rule, an error names the rule and the
+products, and nothing is completed.
+
+The same error is shown when such a user edits a completed move line, or
+adds one to a completed transfer.
+
 Known issues / Roadmap
 ======================
 
-- The check is made when a move is completed, and when a completed move
-  line is edited. The user is only told then, after entering the
+- The user is told only when completing the move, after entering the
   quantities. Hiding buttons from the users a rule would stop is out of
   scope.
-- Operations run as superuser are not checked.
 - A later change to a value that the domain of a rule reads, other than
   on the move line itself, is not checked again.
 

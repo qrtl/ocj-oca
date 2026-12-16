@@ -114,13 +114,13 @@ msgstr "移動元ロケーション"
 #. module: stock_move_security_rule
 #: model:ir.model,name:stock_move_security_rule.model_stock_move_security_rule
 msgid "Stock Move Security Rule"
-msgstr "在庫移動セキュリティルール"
+msgstr "在庫移動制限ルール"
 
 #. module: stock_move_security_rule
 #: model:ir.actions.act_window,name:stock_move_security_rule.stock_move_security_rule_action
 #: model:ir.ui.menu,name:stock_move_security_rule.stock_move_security_rule_menu
 msgid "Stock Move Security Rules"
-msgstr "在庫移動セキュリティルール"
+msgstr "在庫移動制限ルール"
 
 #. module: stock_move_security_rule
 #. odoo-python
