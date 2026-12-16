@@ -66,6 +66,8 @@ class StockMoveSecurityRule(models.Model):
 
     def _filter_move_lines(self, lines):
         """Return the move lines among ``lines`` that the rule applies to."""
+        # An archived location must not empty the field: empty means any location.
+        self = self.with_context(active_test=False)
         self.ensure_one()
 
         def under(location, locations):

@@ -57,7 +57,7 @@ the rules does not matter.
 Configuration
 =============
 
-Go to *Inventory > Configuration > Warehouse Management > Move Line
+Go to *Inventory > Configuration > Warehouse Management > Stock Move
 Security Rules*, as a user with the *Administration / Settings* access
 right, and create a rule:
 

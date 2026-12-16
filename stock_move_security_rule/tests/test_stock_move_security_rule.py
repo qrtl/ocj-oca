@@ -100,6 +100,12 @@ class TestStockMoveSecurityRule(TransactionCase):
         picking = self._transfer(self.shelf, self.loss_bin)
         picking.with_user(self.user).sudo().button_validate()
         self.assertEqual(picking.state, "done")
+        # A rule left with archived locations only does not apply everywhere.
+        self.rule.location_dest_ids = self.env["stock.location"].create(
+            {"name": "Old Loss", "usage": "inventory", "active": False}
+        )
+        self._validate(self._transfer(self.shelf, self.other_shelf), self.user)
+        self.rule.location_dest_ids = self.loss
         self.rule.company_id = self.env["res.company"].create({"name": "Other"})
         self._validate(self._transfer(self.shelf, self.loss_bin), self.user)
         self.rule.write({"company_id": False, "active": False})
