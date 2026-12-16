@@ -20,19 +20,8 @@
                         </h1>
                     </div>
                     <group>
-                        <group>
-                            <field name="group_ids" widget="many2many_tags" />
-                            <field
-                                name="company_id"
-                                groups="base.group_multi_company"
-                            />
-                        </group>
-                        <group>
-                            <field name="location_ids" widget="many2many_tags" />
-                            <field name="location_dest_ids" widget="many2many_tags" />
-                        </group>
-                    </group>
-                    <group>
+                        <field name="group_ids" widget="many2many_tags" />
+                        <field name="company_id" groups="base.group_multi_company" />
                         <field
                             name="domain"
                             widget="domain"
@@ -50,9 +39,7 @@
             <list>
                 <field name="sequence" widget="handle" />
                 <field name="name" />
-                <field name="location_ids" widget="many2many_tags" />
-                <field name="location_dest_ids" widget="many2many_tags" />
-                <field name="domain" optional="hide" />
+                <field name="domain" />
                 <field name="group_ids" widget="many2many_tags" />
                 <field
                     name="company_id"

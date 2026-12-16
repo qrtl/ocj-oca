@@ -49,8 +49,12 @@ class TestStockMoveSecurityRule(TransactionCase):
         cls.rule = cls.env["stock.move.security.rule"].create(
             {
                 "name": "Loss transfers",
-                "location_ids": [Command.link(cls.stock.id)],
-                "location_dest_ids": [Command.link(cls.loss.id)],
+                "domain": str(
+                    [
+                        ("location_id", "child_of", cls.stock.id),
+                        ("location_dest_id", "child_of", cls.loss.id),
+                    ]
+                ),
                 "group_ids": [Command.link(cls.group.id)],
             }
         )
@@ -92,7 +96,7 @@ class TestStockMoveSecurityRule(TransactionCase):
             picking.with_user(self.user).button_validate()
 
     def test_completion(self):
-        # Child locations match, on both sides; the reverse direction does not.
+        # The reverse direction does not match.
         self._validate_blocked(self._transfer(self.shelf, self.loss_bin))
         self._validate(self._transfer(self.shelf, self.loss_bin), self.allowed_user)
         self._validate(self._transfer(self.shelf, self.other_shelf), self.user)
@@ -100,19 +104,18 @@ class TestStockMoveSecurityRule(TransactionCase):
         picking = self._transfer(self.shelf, self.loss_bin)
         picking.with_user(self.user).sudo().button_validate()
         self.assertEqual(picking.state, "done")
-        # A rule left with archived locations only does not apply everywhere.
-        self.rule.location_dest_ids = self.env["stock.location"].create(
-            {"name": "Old Loss", "usage": "inventory", "active": False}
-        )
-        self._validate(self._transfer(self.shelf, self.other_shelf), self.user)
-        self.rule.location_dest_ids = self.loss
         self.rule.company_id = self.env["res.company"].create({"name": "Other"})
         self._validate(self._transfer(self.shelf, self.loss_bin), self.user)
         self.rule.write({"company_id": False, "active": False})
         self._validate(self._transfer(self.shelf, self.loss_bin), self.user)
 
     def test_domain_and_several_rules(self):
-        self.rule.domain = str([("product_id", "=", self.other_product.id)])
+        self.rule.domain = str(
+            [
+                ("location_dest_usage", "=", "inventory"),
+                ("product_id", "=", self.other_product.id),
+            ]
+        )
         self._validate(self._transfer(self.shelf, self.loss_bin), self.user)
         self._validate_blocked(
             self._transfer(self.shelf, self.loss_bin, self.other_product)
@@ -130,13 +133,7 @@ class TestStockMoveSecurityRule(TransactionCase):
             self.rule.domain = "[('no_such_field', '=', 1)]"
 
     def test_inventory_adjustment(self):
-        self.rule.write(
-            {
-                "location_ids": [Command.clear()],
-                "location_dest_ids": [Command.clear()],
-                "domain": "[('is_inventory', '=', True)]",
-            }
-        )
+        self.rule.domain = "[('is_inventory', '=', True)]"
         quant = (
             self.env["stock.quant"]
             .with_user(self.user)
@@ -156,13 +153,7 @@ class TestStockMoveSecurityRule(TransactionCase):
 
     def test_lot_created_at_validation(self):
         # The lot only exists once core has completed the line.
-        self.rule.write(
-            {
-                "location_ids": [Command.clear()],
-                "location_dest_ids": [Command.clear()],
-                "domain": "[('lot_id.name', '=like', 'R%')]",
-            }
-        )
+        self.rule.domain = "[('lot_id.name', '=like', 'R%')]"
         product = self.env["product.product"].create(
             {"name": "Tracked", "is_storable": True, "tracking": "lot"}
         )

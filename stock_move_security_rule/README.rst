@@ -35,11 +35,10 @@ Stock Move Security Rule
 This module restricts who may complete stock moves, with rules an
 administrator defines on stock move lines.
 
-A rule names the move lines it applies to, by source locations,
-destination locations and a domain, and the groups allowed to complete
-them. A user who is in none of these groups cannot complete a move line
-the rule applies to, whatever the operation: a transfer, a scrap or an
-inventory adjustment.
+A rule names the move lines it applies to, with a domain, and the groups
+allowed to complete them. A user who is in none of these groups cannot
+complete a move line the rule applies to, whatever the operation: a
+transfer, a scrap or an inventory adjustment.
 
 For example, a rule can leave to inventory administrators the transfers
 that take goods out of stock into a loss location, or the receipts that
@@ -63,13 +62,11 @@ Go to *Inventory > Configuration > Warehouse Management > Stock Move
 Security Rules*, as a user with the *Administration / Settings* access
 right, and create a rule:
 
-- **Source Locations** and **Destination Locations**: the rule applies
-  to the move lines between these locations, the locations under them
-  included. An empty field means any location.
-- **Domain**: a further condition on the move lines, for example
-  *Destination Location Type = Inventory Loss*. An exception to the rule
-  is written here as well, for example *Move > Purchase Order Line is
-  not set*.
+- **Domain**: the move lines the rule applies to, for example *Source
+  Location is child of WH/Stock* and *Destination Location Type =
+  Inventory Loss*. An exception to the rule is written here as well, for
+  example *Move > Purchase Order Line is not set*. An empty domain
+  applies the rule to every move line.
 - **Allowed Groups**: the groups whose users can complete the move lines
   the rule applies to.
 

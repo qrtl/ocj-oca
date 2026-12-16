@@ -1,9 +1,8 @@
 This module restricts who may complete stock moves, with rules an
 administrator defines on stock move lines.
 
-A rule names the move lines it applies to, by source locations,
-destination locations and a domain, and the groups allowed to complete
-them. A user who is in none of these groups cannot complete a move line
+A rule names the move lines it applies to, with a domain, and the groups
+allowed to complete them. A user who is in none of these groups cannot complete a move line
 the rule applies to, whatever the operation: a transfer, a scrap or an
 inventory adjustment.
 

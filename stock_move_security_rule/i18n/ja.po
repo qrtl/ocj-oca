@@ -48,11 +48,6 @@ msgid "Created on"
 msgstr "作成日"
 
 #. module: stock_move_security_rule
-#: model:ir.model.fields,field_description:stock_move_security_rule.field_stock_move_security_rule__location_dest_ids
-msgid "Destination Locations"
-msgstr "移動先ロケーション"
-
-#. module: stock_move_security_rule
 #: model:ir.model.fields,field_description:stock_move_security_rule.field_stock_move_line__display_name
 #: model:ir.model.fields,field_description:stock_move_security_rule.field_stock_move_security_rule__display_name
 msgid "Display Name"
@@ -65,8 +60,8 @@ msgstr "ドメイン"
 
 #. module: stock_move_security_rule
 #: model:ir.model.fields,help:stock_move_security_rule.field_stock_move_security_rule__domain
-msgid "Further condition on the move lines the rule applies to."
-msgstr "ルールの対象とする移動明細の追加条件。"
+msgid "The move lines the rule applies to."
+msgstr "ルールの対象とする移動明細。"
 
 #. module: stock_move_security_rule
 #: model:ir.model.fields,field_description:stock_move_security_rule.field_stock_move_line__id
@@ -107,11 +102,6 @@ msgid "Sequence"
 msgstr "シーケンス"
 
 #. module: stock_move_security_rule
-#: model:ir.model.fields,field_description:stock_move_security_rule.field_stock_move_security_rule__location_ids
-msgid "Source Locations"
-msgstr "移動元ロケーション"
-
-#. module: stock_move_security_rule
 #: model:ir.model,name:stock_move_security_rule.model_stock_move_security_rule
 msgid "Stock Move Security Rule"
 msgstr "在庫移動制限ルール"
@@ -127,20 +117,6 @@ msgstr "在庫移動制限ルール"
 #: code:addons/stock_move_security_rule/models/stock_move_security_rule.py:0
 msgid "The domain of the rule %(rule)s is not valid: %(error)s"
 msgstr "ルール %(rule)s のドメインが正しくありません: %(error)s"
-
-#. module: stock_move_security_rule
-#: model:ir.model.fields,help:stock_move_security_rule.field_stock_move_security_rule__location_dest_ids
-msgid ""
-"The rule applies to move lines sent to one of these locations or to a "
-"location under one of them. Leave empty for any location."
-msgstr "これらのロケーション、またはその配下のロケーションへの移動明細がルールの対象になります。空欄の場合は全ロケーションが対象です。"
-
-#. module: stock_move_security_rule
-#: model:ir.model.fields,help:stock_move_security_rule.field_stock_move_security_rule__location_ids
-msgid ""
-"The rule applies to move lines taken from one of these locations or from a "
-"location under one of them. Leave empty for any location."
-msgstr "これらのロケーション、またはその配下のロケーションからの移動明細がルールの対象になります。空欄の場合は全ロケーションが対象です。"
 
 #. module: stock_move_security_rule
 #. odoo-python

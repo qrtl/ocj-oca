@@ -17,28 +17,10 @@ class StockMoveSecurityRule(models.Model):
     active = fields.Boolean(default=True)
     sequence = fields.Integer(default=10)
     company_id = fields.Many2one("res.company")
-    location_ids = fields.Many2many(
-        "stock.location",
-        "stock_move_security_rule_location_rel",
-        "rule_id",
-        "location_id",
-        string="Source Locations",
-        help="The rule applies to move lines taken from one of these locations "
-        "or from a location under one of them. Leave empty for any location.",
-    )
-    location_dest_ids = fields.Many2many(
-        "stock.location",
-        "stock_move_security_rule_location_dest_rel",
-        "rule_id",
-        "location_id",
-        string="Destination Locations",
-        help="The rule applies to move lines sent to one of these locations "
-        "or to a location under one of them. Leave empty for any location.",
-    )
     domain = fields.Char(
         default="[]",
         required=True,
-        help="Further condition on the move lines the rule applies to.",
+        help="The move lines the rule applies to.",
     )
     group_ids = fields.Many2many(
         "res.groups",
@@ -66,19 +48,7 @@ class StockMoveSecurityRule(models.Model):
 
     def _filter_move_lines(self, lines):
         """Return the move lines among ``lines`` that the rule applies to."""
-        # An archived location must not empty the field: empty means any location.
-        self = self.with_context(active_test=False)
         self.ensure_one()
-
-        def under(location, locations):
-            return not locations or any(
-                location.parent_path.startswith(parent.parent_path)
-                for parent in locations
-            )
-
-        lines = lines.filtered(
-            lambda line: (not self.company_id or line.company_id == self.company_id)
-            and under(line.location_id, self.location_ids)
-            and under(line.location_dest_id, self.location_dest_ids)
-        )
+        if self.company_id:
+            lines = lines.filtered(lambda line: line.company_id == self.company_id)
         return lines.filtered_domain(ast.literal_eval(self.domain))
