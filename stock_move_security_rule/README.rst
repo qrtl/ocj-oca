@@ -65,10 +65,7 @@ right, and create a rule:
 - **Domain**: the move lines the rule applies to, for example
   *Destination Location Type = Inventory Loss*. An exception to the rule
   is written here as well, for example *Move > Purchase Order Line is
-  not set*. An empty domain applies the rule to every move line. To name
-  a location together with the locations under it, use the ``child_of``
-  operator, which the domain editor only takes in its code editor
-  (developer mode).
+  not set*. An empty domain applies the rule to every move line.
 - **Allowed Groups**: the groups whose users can complete the move lines
   the rule applies to.
 
@@ -93,6 +90,10 @@ Known issues / Roadmap
   scope.
 - A later change to a value that the domain of a rule reads, other than
   on the move line itself, is not checked again.
+- A rule cannot name a location together with the locations under it
+  from the domain editor alone. Since Odoo 19.0 the editor no longer
+  offers the ``child_of`` operator, by design: it has to be typed in the
+  editor's code box, in developer mode.
 
 Bug Tracker
 ===========
