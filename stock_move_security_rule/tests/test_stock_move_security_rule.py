@@ -5,14 +5,15 @@ from contextlib import contextmanager
 
 from odoo import Command
 from odoo.exceptions import UserError, ValidationError
-from odoo.tests import TransactionCase, new_test_user
+from odoo.tests import new_test_user
+
+from odoo.addons.base.tests.common import BaseCommon
 
 
-class TestStockMoveSecurityRule(TransactionCase):
+class TestStockMoveSecurityRule(BaseCommon):
     @classmethod
     def setUpClass(cls):
         super().setUpClass()
-        cls.env = cls.env(context=dict(cls.env.context, tracking_disable=True))
         cls.group = cls.env["res.groups"].create({"name": "Loss Transfers"})
         cls.other_group = cls.env["res.groups"].create({"name": "Other"})
         cls.user = new_test_user(
@@ -87,7 +88,7 @@ class TestStockMoveSecurityRule(TransactionCase):
         picking = self._transfer(self.stock, self.loss)
         picking.with_user(self.user).sudo().button_validate()
         self.assertEqual(picking.state, "done")
-        self.rule.company_id = self.env["res.company"].create({"name": "Other"})
+        self.rule.company_id = self._create_company(name="Other")
         self._validate(self._transfer(self.stock, self.loss), self.user)
         self.rule.write({"company_id": False, "active": False})
         self._validate(self._transfer(self.stock, self.loss), self.user)
