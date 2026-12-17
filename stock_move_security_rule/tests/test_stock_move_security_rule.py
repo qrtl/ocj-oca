@@ -134,11 +134,11 @@ class TestStockMoveSecurityRule(BaseCommon):
         product = self.env["product.product"].create(
             {"name": "Tracked", "is_storable": True, "tracking": "lot"}
         )
-        supplier = self.env["stock.location"].create(
+        loc_supplier = self.env["stock.location"].create(
             {"name": "Vendors", "usage": "supplier"}
         )
         picking = self._transfer(
-            supplier, self.loc_stock, product, self.warehouse.in_type_id
+            loc_supplier, self.loc_stock, product, self.warehouse.in_type_id
         )
         picking.move_line_ids.lot_name = "R001"
         with self._blocked():
