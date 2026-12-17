@@ -56,7 +56,8 @@ class StockMoveLine(models.Model):
     def _stock_values(self):
         self.ensure_one()
         return [
-            self[name] if name == "quantity" else self[name].id for name in STOCK_FIELDS
+            self[fname] if fname == "quantity" else self[fname].id
+            for fname in STOCK_FIELDS
         ]
 
     def _security_rule_failures(self):
