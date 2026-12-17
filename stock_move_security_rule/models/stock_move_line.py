@@ -34,12 +34,14 @@ class StockMoveLine(models.Model):
         # A done line edited, for example on an unlocked transfer, moves stock again.
         done_lines = self.filtered(lambda line: line.state == "done")
         values_before = {line.id: line._stock_values() for line in done_lines}
+        # Judged on the old values too: the edit takes the old movement back, which
+        # a user who could not have made that movement must not do.
         failures = done_lines._security_rule_failures()
         res = super().write(vals)
         changed_lines = done_lines.filtered(
             lambda line: line._stock_values() != values_before[line.id]
         )
-        # Core takes the old movement back and makes the new one: both are judged.
+        # Only the lines that changed count, on their old and their new values.
         failures = {rule: lines & changed_lines for rule, lines in failures.items()}
         for rule, lines in changed_lines._security_rule_failures().items():
             failures[rule] = failures.get(rule, self.browse()) | lines
