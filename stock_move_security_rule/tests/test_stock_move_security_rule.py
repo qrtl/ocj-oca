@@ -75,7 +75,7 @@ class TestStockMoveSecurityRule(BaseCommon):
 
     @contextmanager
     def _blocked(self, rule_name="Loss transfers"):
-        # The savepoint undoes the operation: the check comes after it is made.
+        # assertRaisesRegex, unlike Odoo's assertRaises, opens no savepoint.
         with self.assertRaisesRegex(UserError, rule_name), self.env.cr.savepoint():
             yield
 
