@@ -79,6 +79,12 @@ class TestStockMoveSecurityRule(BaseCommon):
         with self.assertRaisesRegex(UserError, rule_name), self.env.cr.savepoint():
             yield
 
+    def test_invalid_domain(self):
+        """A domain that cannot be evaluated on move lines is refused on save."""
+        for domain in ("[(", "[('no_such_field', '=', 1)]"):
+            with self.assertRaises(ValidationError):
+                self.rule.domain = domain
+
     def test_completion(self):
         """Only the rule's groups complete the move lines its domain matches."""
         picking = self._transfer(self.loc_stock, self.loc_loss)
@@ -103,12 +109,6 @@ class TestStockMoveSecurityRule(BaseCommon):
         picking = self._transfer(self.loc_stock, self.loc_loss)
         with self._blocked("Second"):
             picking.with_user(self.allowed_user).button_validate()
-
-    def test_invalid_domain(self):
-        """A domain that cannot be evaluated on move lines is refused on save."""
-        for domain in ("[(", "[('no_such_field', '=', 1)]"):
-            with self.assertRaises(ValidationError):
-                self.rule.domain = domain
 
     def test_inventory_adjustment(self):
         """An applied count is checked; one that moves no stock is not."""
