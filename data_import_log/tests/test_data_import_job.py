@@ -136,6 +136,11 @@ class TestDataImportJob(DataImportCase):
         self._close()
         with self.assertRaises(UserError):
             log.unit_ids[0].action_retry()
+        # A failed job requeued by hand is an attempt already under way.
+        job = self._failed_job(log.unit_ids[1])
+        job.state = "pending"
+        with self.assertRaises(UserError):
+            log.unit_ids[1].action_retry()
 
     def test_parse_file_makes_one_unit_per_row(self):
         log = self._create_log(content=b"a,b\n1,2\n3,4\n")

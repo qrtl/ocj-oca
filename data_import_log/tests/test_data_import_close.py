@@ -15,7 +15,15 @@ class TestDataImportClose(DataImportCase):
         cls.env = cls.env(context=dict(cls.env.context, queue_job__no_delay=True))
 
     def _old(self, log, minutes=120):
-        log.date_start = fields.Datetime.now() - timedelta(minutes=minutes)
+        """Age a log and its units, as if nothing had touched them since."""
+        then = fields.Datetime.now() - timedelta(minutes=minutes)
+        log.date_start = then
+        self.env.flush_all()
+        self.env.cr.execute(
+            "UPDATE data_import_unit SET write_date = %s WHERE log_id = %s",
+            (then, log.id),
+        )
+        log.unit_ids.invalidate_recordset(["write_date"])
         return log
 
     def test_unit_without_a_job_is_given_up_after_the_grace_period(self):
@@ -42,9 +50,12 @@ class TestDataImportClose(DataImportCase):
                 "state": "started",
             }
         )
+        triggers = self.env["ir.cron.trigger"].search_count([])
         self._close()
         self.assertEqual(log.state, "processing")
         self.assertEqual(log.unit_ids.state, "pending")
+        # The check must not ask for itself again while it has nothing to do.
+        self.assertEqual(self.env["ir.cron.trigger"].search_count([]), triggers)
 
     def test_log_that_was_never_parsed_is_closed(self):
         log = self._old(self._create_log())

@@ -15,6 +15,8 @@ from odoo.exceptions import UserError
 
 from odoo.addons.queue_job.exception import RetryableJobError
 
+from .data_import_unit import LIVE_JOB_STATES
+
 _logger = logging.getLogger(__name__)
 
 UNIT_STATES = ("pending", "done", "rejected", "failed")
@@ -387,18 +389,17 @@ class DataImportLog(models.Model):
         """Close the files none of whose units is pending any more.
 
         A unit or a file whose job was cancelled or deleted would wait for
-        ever, so past ``age_minutes`` it is given up as failed.
+        ever, so one left untouched for ``age_minutes`` is given up as failed.
         """
         deadline = fields.Datetime.now() - datetime.timedelta(minutes=age_minutes)
-        live = [
-            ("state", "in", ["pending", "enqueued", "started", "wait_dependencies"])
-        ]
+        live = [("state", "in", LIVE_JOB_STATES)]
         jobs = self.env["queue.job"].sudo()
         for log in self.search([("state", "=", "processing")]):
             pending = log.unit_ids.filtered(lambda u: u.state == "pending")
-            if pending and log.date_start < deadline:
-                busy = jobs.search([("data_import_unit_id", "in", pending.ids), *live])
-                lost = pending - busy.data_import_unit_id
+            stale = pending.filtered(lambda u: u.write_date < deadline)
+            if stale:
+                busy = jobs.search([("data_import_unit_id", "in", stale.ids), *live])
+                lost = stale - busy.data_import_unit_id
                 lost._fail(self.env._("The job of this unit was cancelled or is gone."))
                 pending -= lost
             if not pending:

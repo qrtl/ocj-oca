@@ -30,6 +30,7 @@ class QueueJob(models.Model):
             reason = job.exc_info or ""
             if job.data_import_unit_id.state == "pending":
                 job.data_import_unit_id._fail(reason)
+                job.data_import_log_id._trigger_close()
             elif (
                 job.method_name == "_parse_file"
                 and job.data_import_log_id.state == "pending"

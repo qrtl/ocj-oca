@@ -4,6 +4,8 @@
 from odoo import fields, models
 from odoo.exceptions import UserError
 
+LIVE_JOB_STATES = ("pending", "enqueued", "started", "wait_dependencies")
+
 
 class DataImportUnit(models.Model):
     _name = "data.import.unit"
@@ -64,7 +66,6 @@ class DataImportUnit(models.Model):
         for unit in self:
             unit._create_errors([{"reference": unit.key, "error_message": reason}])
         self.state = "failed"
-        self.log_id._trigger_close()
 
     def action_retry(self):
         """Run again the units that were not imported, once their file is closed."""
@@ -74,6 +75,18 @@ class DataImportUnit(models.Model):
             )
         if self.log_id.filtered(lambda log: log.state in ("pending", "processing")):
             raise UserError(self.env._("Wait for the import of the file to finish."))
+        if (
+            self.env["queue.job"]
+            .sudo()
+            .search_count(
+                [
+                    ("data_import_unit_id", "in", self.ids),
+                    ("state", "in", LIVE_JOB_STATES),
+                ],
+                limit=1,
+            )
+        ):
+            raise UserError(self.env._("A job of this unit is already waiting to run."))
         self.lock_for_update()
         self.error_ids.unlink()
         self.state = "pending"
