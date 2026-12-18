@@ -148,6 +148,7 @@
     <menuitem
         id="data_import_main_menu"
         name="Data Import"
+        web_icon="data_import_log,static/description/icon.png"
         groups="data_import_log.group_data_import_log"
     />
     <menuitem
