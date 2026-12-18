@@ -14,7 +14,11 @@
         <field name="arch" type="xml">
             <form string="Import Log" create="false" edit="false">
                 <header>
-                    <field name="state" widget="statusbar" />
+                    <field
+                        name="state"
+                        widget="statusbar"
+                        statusbar_visible="pending,processing"
+                    />
                 </header>
                 <sheet>
                     <div class="oe_button_box" name="button_box">
