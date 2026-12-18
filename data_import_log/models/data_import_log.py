@@ -64,6 +64,13 @@ class DataImportLog(models.Model):
         default=True,
         help="Whether the first row of the file holds the column names.",
     )
+    import_type = fields.Selection(
+        [],
+        readonly=True,
+        index=True,
+        help="What the file carries, which decides how its units are imported. "
+        "The modules that know the data add their types.",
+    )
     state = fields.Selection(
         [
             ("pending", "Pending"),
@@ -269,12 +276,18 @@ class DataImportLog(models.Model):
     def _import_unit(self, unit_key, rows):
         """Import one unit of the file, and return the errors it was rejected for.
 
-        To be implemented by the module that knows the data: return an empty
-        list when the unit is imported, values for ``data.import.error`` when
-        it is rejected, and raise ``RetryableJobError`` when the failure is
-        transient.
+        Calls ``_import_unit_<import_type>``, to be implemented by the module
+        that adds the type: return an empty list when the unit is imported,
+        values for ``data.import.error`` when it is rejected, and raise
+        ``RetryableJobError`` when the failure is transient.
         """
-        raise NotImplementedError
+        self.ensure_one()
+        handler = getattr(self, f"_import_unit_{self.import_type}", None)
+        if not self.import_type or handler is None:
+            raise NotImplementedError(
+                f"No import for type {self.import_type or 'unset'}"
+            )
+        return handler(unit_key, rows)
 
     def _current_job(self):
         """Return the job running this method, if it is running in one."""

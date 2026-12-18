@@ -44,6 +44,7 @@
                         <group>
                             <field name="date_start" />
                             <field name="date_done" />
+                            <field name="import_type" invisible="not import_type" />
                             <field name="unit_total" />
                             <field name="unit_failed" />
                             <field
@@ -100,6 +101,7 @@
             >
                 <field name="date_start" />
                 <field name="file_name" />
+                <field name="import_type" optional="show" />
                 <field name="unit_total" />
                 <field name="unit_failed" />
                 <field name="company_id" groups="base.group_multi_company" />
@@ -113,6 +115,7 @@
         <field name="arch" type="xml">
             <search string="Search Logs">
                 <field name="file_name" />
+                <field name="import_type" />
                 <filter
                     name="filter_date_start"
                     string="Started On"
@@ -120,6 +123,11 @@
                 />
                 <separator />
                 <filter name="state" string="Status" context="{'group_by':'state'}" />
+                <filter
+                    name="groupby_import_type"
+                    string="Import Type"
+                    context="{'group_by':'import_type'}"
+                />
                 <filter
                     name="groupby_date_start"
                     string="Started On"
