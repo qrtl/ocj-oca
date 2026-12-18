@@ -2,6 +2,12 @@
 <odoo>
     <!-- The views are kept plain so that a module implementing an import can
     extend them with what it knows about the data. -->
+    <record id="data_import_log_job_action" model="ir.actions.act_window">
+        <field name="name">Jobs</field>
+        <field name="res_model">queue.job</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain">[("data_import_log_id", "=", active_id)]</field>
+    </record>
     <record id="data_import_log_view_form" model="ir.ui.view">
         <field name="name">data.import.log.form</field>
         <field name="model">data.import.log</field>
@@ -11,6 +17,16 @@
                     <field name="state" widget="statusbar" />
                 </header>
                 <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button
+                            name="%(data_import_log_job_action)d"
+                            type="action"
+                            class="oe_stat_button"
+                            icon="fa-tasks"
+                            string="Jobs"
+                            groups="queue_job.group_queue_job_manager"
+                        />
+                    </div>
                     <group>
                         <group>
                             <field name="file_data" filename="file_name" />
@@ -36,6 +52,25 @@
                         </group>
                     </group>
                     <notebook string="Logs">
+                        <page string="Units" invisible="not unit_ids">
+                            <field name="unit_ids">
+                                <list
+                                    decoration-danger="state == 'failed'"
+                                    decoration-warning="state == 'rejected'"
+                                    decoration-muted="state == 'pending'"
+                                >
+                                    <field name="key" />
+                                    <field name="state" />
+                                    <button
+                                        name="action_retry"
+                                        type="object"
+                                        string="Retry"
+                                        invisible="state not in ('rejected', 'failed')"
+                                        groups="base.group_system"
+                                    />
+                                </list>
+                            </field>
+                        </page>
                         <page string="Error Lines" invisible="not error_ids">
                             <field name="error_ids">
                                 <list>

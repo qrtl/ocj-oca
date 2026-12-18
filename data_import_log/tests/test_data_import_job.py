@@ -1,103 +1,154 @@
 # Copyright 2026 Quartile (https://www.quartile.co)
 # License LGPL-3.0 or later (https://www.gnu.org/licenses/lgpl).
 
+import io
 from unittest.mock import patch
 
+import openpyxl
+
+from odoo.exceptions import UserError
 from odoo.tools import mute_logger
 
 from odoo.addons.queue_job.exception import RetryableJobError
 
-from .common import DataImportCase
+from .common import MODEL, DataImportCase
 
-MODEL = "odoo.addons.data_import_log.models.data_import_log.DataImportLog"
+REJECTED = [{"reference": "D-002", "error_message": "no matching order"}]
 
 
 class TestDataImportJob(DataImportCase):
     @classmethod
     def setUpClass(cls):
         super().setUpClass()
-        # Run the unit and finalizer jobs inline instead of enqueuing them.
+        # Run the unit jobs inline instead of enqueuing them.
         cls.env = cls.env(context=dict(cls.env.context, queue_job__no_delay=True))
 
-    def test_all_units_imported(self):
-        log = self._create_log()
-        log._start_processing(2)
-        with patch(f"{MODEL}._import_unit", return_value=[]):
-            log._run_unit("D-001", [])
-            self.assertEqual(log.state, "processing")
-            log._run_unit("D-002", [])
-        self.assertEqual(log.state, "done")
-        self.assertTrue(log.date_done)
-        self.assertFalse(log.error_ids)
-
-    def test_rejected_unit_makes_the_file_partial(self):
-        log = self._create_log()
-        log._start_processing(2)
-        errors = [{"reference": "D-002", "error_message": "no matching order"}]
-        with patch(f"{MODEL}._import_unit", return_value=[]):
-            log._run_unit("D-001", [])
-        with patch(f"{MODEL}._import_unit", return_value=errors):
-            log._run_unit("D-002", [])
-        self.assertEqual(log.state, "partial")
-        self.assertEqual(log.unit_failed, 1)
-        self.assertEqual(log.error_ids.error_message, "no matching order")
-
-    def test_every_unit_rejected_makes_the_file_error(self):
-        log = self._create_log()
-        log._start_processing(1)
-        errors = [{"reference": "D-001", "error_message": "unknown product"}]
-        with patch(f"{MODEL}._import_unit", return_value=errors):
-            log._run_unit("D-001", [])
-        self.assertEqual(log.state, "error")
-
-    def test_transient_failure_settles_nothing(self):
-        log = self._create_log()
-        log._start_processing(1)
-        with patch(f"{MODEL}._import_unit", side_effect=RetryableJobError("locked")):
-            with self.assertRaises(RetryableJobError):
-                log._run_unit("D-001", [])
-        self.assertEqual(log.unit_settled, 0)
-        self.assertEqual(log.state, "processing")
-
-    def test_failed_job_settles_its_unit(self):
-        log = self._create_log()
-        log._start_processing(2)
-        with patch(f"{MODEL}._import_unit", return_value=[]):
-            log._run_unit("D-001", [])
+    def _failed_job(self, unit):
         job = self.env["queue.job"].create(
             {
-                "uuid": "test-failed-unit",
-                "model_name": "data.import.log",
-                "method_name": "_run_unit",
-                "records": log,
-                "args": (),
-                "kwargs": {"unit_key": "D-002", "rows": []},
+                "uuid": f"test-unit-{unit.id}",
+                "model_name": "data.import.unit",
+                "method_name": "_run",
+                "records": unit,
+                "data_import_unit_id": unit.id,
+                "data_import_log_id": unit.log_id.id,
                 "state": "started",
                 "exc_info": "Traceback: boom",
             }
         )
         job.write({"state": "failed"})
-        self.assertEqual(log.state, "partial")
-        self.assertEqual(log.unit_failed, 1)
-        self.assertEqual(log.error_ids.reference, "D-002")
-        self.assertIn("boom", log.error_ids.error_message)
+        return job
 
-    def test_finalize_runs_once(self):
-        log = self._create_log()
-        log._start_processing(1)
-        with patch(f"{MODEL}._import_unit", return_value=[]):
-            log._run_unit("D-001", [])
+    def test_log_closes_once_every_unit_has_its_outcome(self):
+        log = self._processing_log(["D-001", "D-002"])
+        self._run_units(log.unit_ids[0])
+        self._close()
+        self.assertEqual(log.state, "processing")
+        self._run_units(log.unit_ids[1])
+        self._close()
+        self.assertEqual(log.state, "done")
+        self.assertFalse(log.error_ids)
         date_done = log.date_done
         log._finalize()
         self.assertEqual(log.date_done, date_done)
+
+    def test_rejected_units_decide_the_state_of_the_file(self):
+        log = self._processing_log(["D-001", "D-002"])
+        self._run_units(log.unit_ids[0])
+        self._run_units(log.unit_ids[1], REJECTED)
+        self._close()
+        self.assertEqual(log.state, "partial")
+        self.assertEqual(log.unit_failed, 1)
+        self.assertEqual(log.error_ids.error_message, "no matching order")
+        self.assertEqual(log.error_ids.unit_id, log.unit_ids[1])
+        every = self._processing_log(["D-001"])
+        self._run_units(every.unit_ids, REJECTED)
+        self._close()
+        self.assertEqual(every.state, "error")
+
+    def test_transient_failure_leaves_the_unit_pending(self):
+        log = self._processing_log(["D-001"])
+        with patch(f"{MODEL}._import_unit", side_effect=RetryableJobError("locked")):
+            with self.assertRaises(RetryableJobError):
+                log.unit_ids._run()
+        self._close()
+        self.assertEqual(log.unit_ids.state, "pending")
+        self.assertEqual(log.state, "processing")
+
+    def test_failed_job_fails_its_unit(self):
+        log = self._processing_log(["D-001", "D-002"])
+        self._run_units(log.unit_ids[0])
+        self._failed_job(log.unit_ids[1])
+        self.assertEqual(log.unit_ids[1].state, "failed")
+        self.assertEqual(log.error_ids.reference, "D-002")
+        self.assertIn("boom", log.error_ids.error_message)
+        self._close()
+        self.assertEqual(log.state, "partial")
+
+    def test_job_requeued_by_hand_does_not_run_a_settled_unit(self):
+        log = self._processing_log(["D-001", "D-002"])
+        self._run_units(log.unit_ids[0])
+        self._failed_job(log.unit_ids[1])
+        with patch(f"{MODEL}._import_unit", return_value=[]) as import_unit:
+            log.unit_ids[0]._run()
+            log.unit_ids[1]._run()
+        import_unit.assert_not_called()
+        self.assertEqual(log.unit_ids.mapped("state"), ["done", "failed"])
+
+    def test_retry_corrects_a_closed_log(self):
+        log = self._create_log(content=b"key,qty\nD-1,2\nD-2,3\n")
+
+        def only_second(self, unit_key, rows):
+            return REJECTED if unit_key == "2" else []
+
+        with patch(f"{MODEL}._import_unit", only_second):
+            log._parse_file()
+        self._close()
+        self.assertEqual(log.state, "partial")
+        self.assertTrue(log._rejected_file())
+        with patch(f"{MODEL}._import_unit", return_value=[]):
+            log.unit_ids[1].action_retry()
+        self.assertEqual(log.state, "processing")
+        self._close()
+        self.assertEqual(log.state, "done")
+        self.assertEqual(log.unit_failed, 0)
+        self.assertFalse(log.error_ids)
+        self.assertIsNone(log._rejected_file())
+
+    def test_retry_rejected_again_keeps_one_failure(self):
+        log = self._processing_log(["D-002"])
+        self._run_units(log.unit_ids, REJECTED)
+        self._close()
+        with patch(f"{MODEL}._import_unit", return_value=REJECTED):
+            log.unit_ids.action_retry()
+        self._close()
+        self.assertEqual(log.state, "error")
+        self.assertEqual(log.unit_failed, 1)
+        self.assertEqual(len(log.error_ids), 1)
+
+    def test_retry_is_refused_for_an_imported_unit_or_an_open_file(self):
+        log = self._processing_log(["D-001", "D-002", "D-003"])
+        self._run_units(log.unit_ids[0])
+        self._run_units(log.unit_ids[1], REJECTED)
+        with self.assertRaises(UserError):
+            log.unit_ids[1].action_retry()
+        self._run_units(log.unit_ids[2])
+        self._close()
+        with self.assertRaises(UserError):
+            log.unit_ids[0].action_retry()
 
     def test_parse_file_makes_one_unit_per_row(self):
         log = self._create_log(content=b"a,b\n1,2\n3,4\n")
         with patch(f"{MODEL}._import_unit", return_value=[]) as import_unit:
             log._parse_file()
         self.assertEqual(log.unit_total, 2)
-        self.assertEqual(log.state, "done")
+        self.assertEqual(
+            log.unit_ids.mapped("rows"),
+            [[{"a": "1", "b": "2"}], [{"a": "3", "b": "4"}]],
+        )
         self.assertEqual(import_unit.call_count, 2)
+        self._close()
+        self.assertEqual(log.state, "done")
 
     def test_parse_file_groups_rows(self):
         log = self._create_log(content=b"key,qty\nD-1,2\nD-1,3\nD-2,4\n")
@@ -113,8 +164,7 @@ class TestDataImportJob(DataImportCase):
             patch(f"{MODEL}._import_unit", return_value=[]),
         ):
             log._parse_file()
-        self.assertEqual(log.unit_total, 2)
-        self.assertEqual(log.state, "done")
+        self.assertEqual(log.unit_ids.mapped("key"), ["D-1", "D-2"])
 
     def test_empty_file_is_done_not_error(self):
         log = self._create_log(content=b"a,b\n")
@@ -125,147 +175,17 @@ class TestDataImportJob(DataImportCase):
 
     @mute_logger("odoo.addons.data_import_log.models.data_import_log")
     def test_unreadable_file_is_flagged_and_closed(self):
-        # Latin-1 content read as UTF-8: the file itself cannot be read.
-        log = self._create_log(content="réf,qty\nD-1,2\n".encode("iso-8859-1"))
-        log._parse_file()
-        self.assertTrue(log.file_error)
-        self.assertEqual(log.state, "error")
-        self.assertEqual(log.unit_total, 0)
-        self.assertTrue(log.error_ids)
-
-    def test_rejected_units_are_written_back(self):
-        content = b"key,qty\nD-1,2\nD-2,3\n"
-        log = self._create_log(content=content)
-        errors = [{"error_message": "no matching order"}]
-
-        def only_second(self, unit_key, rows):
-            return errors if unit_key == "2" else []
-
-        with patch(f"{MODEL}._import_unit", only_second):
-            log._parse_file()
-        self.assertEqual(log.state, "partial")
-        fieldnames, rows = log._rejected_rows()
-        self.assertEqual(fieldnames, ["key", "qty"])
-        self.assertEqual(rows, [{"key": "D-2", "qty": "3"}])
-        name, written = log._rejected_file()
-        self.assertEqual(written, b"key,qty\r\nD-2,3\r\n")
-
-    def test_nothing_is_written_back_when_all_units_import(self):
-        log = self._create_log(content=b"key,qty\nD-1,2\n")
-        with patch(f"{MODEL}._import_unit", return_value=[]):
-            log._parse_file()
-        self.assertIsNone(log._rejected_file())
-
-    def test_rejected_units_are_written_back_as_xlsx(self):
-        import io as _io
-
-        import openpyxl
-
-        workbook = openpyxl.Workbook()
-        workbook.active.append(["key", "qty"])
-        workbook.active.append(["D-1", 2])
-        stream = _io.BytesIO()
-        workbook.save(stream)
-        log = self._create_log(
-            content=stream.getvalue(), file_name="feed.xlsx", file_format="xlsx"
-        )
-        with patch(f"{MODEL}._import_unit", return_value=[{"error_message": "no"}]):
-            log._parse_file()
-        name, written = log._rejected_file()
-        back = openpyxl.load_workbook(_io.BytesIO(written))
-        self.assertEqual(
-            [list(r) for r in back.active.iter_rows(values_only=True)],
-            [["key", "qty"], ["D-1", "2"]],
-        )
-
-    def test_requeued_job_does_not_settle_its_unit_twice(self):
-        log = self._create_log()
-        log._start_processing(2)
-        job = self.env["queue.job"].create(
-            {
-                "uuid": "test-requeued-unit",
-                "model_name": "data.import.log",
-                "method_name": "_run_unit",
-                "records": log,
-                "args": (),
-                "kwargs": {"unit_key": "D-001", "rows": []},
-                "state": "started",
-                "exc_info": "Traceback: boom",
-            }
-        )
-        job.write({"state": "failed"})
-        self.assertEqual(log.unit_settled, 1)
-        # An operator requeues the failed job and this time it succeeds.
-        job.write({"state": "pending"})
-        with patch(f"{MODEL}._import_unit", return_value=[]):
-            log.with_context(job_uuid=job.uuid)._run_unit("D-001", [])
-        # The unit stays settled once, so the file waits for the other unit.
-        self.assertEqual(log.unit_settled, 1)
-        self.assertEqual(log.state, "processing")
-        self.assertEqual(log.unit_failed, 0)
-        self.assertFalse(log.error_ids)
-
-    def test_requeued_job_corrects_a_closed_log(self):
-        log = self._create_log(content=b"key,qty\nD-1,2\nD-2,3\n")
-        log._start_processing(2)
-        with patch(f"{MODEL}._import_unit", return_value=[]):
-            log._run_unit("1", [])
-        job = self.env["queue.job"].create(
-            {
-                "uuid": "test-requeued-last-unit",
-                "model_name": "data.import.log",
-                "method_name": "_run_unit",
-                "records": log,
-                "args": (),
-                "kwargs": {"unit_key": "2", "rows": []},
-                "state": "started",
-                "exc_info": "Traceback: boom",
-            }
-        )
-        job.write({"state": "failed"})
-        self.assertEqual(log.state, "partial")
-        self.assertTrue(log._rejected_file())
-        job.write({"state": "pending"})
-        with patch(f"{MODEL}._import_unit", return_value=[]):
-            log.with_context(job_uuid=job.uuid)._run_unit("2", [])
-        self.assertEqual(log.state, "done")
-        self.assertEqual(log.unit_settled, 2)
-        self.assertEqual(log.unit_failed, 0)
-        self.assertIsNone(log._rejected_file())
-
-    def test_requeued_job_rejected_again_keeps_one_failure(self):
-        log = self._create_log()
-        log._start_processing(2)
-        job = self.env["queue.job"].create(
-            {
-                "uuid": "test-requeued-rejected-unit",
-                "model_name": "data.import.log",
-                "method_name": "_run_unit",
-                "records": log,
-                "args": (),
-                "kwargs": {"unit_key": "D-001", "rows": []},
-                "state": "started",
-                "exc_info": "Traceback: boom",
-            }
-        )
-        job.write({"state": "failed"})
-        job.write({"state": "pending"})
-        errors = [{"reference": "D-001", "error_message": "no matching order"}]
-        with patch(f"{MODEL}._import_unit", return_value=errors):
-            log.with_context(job_uuid=job.uuid)._run_unit("D-001", [])
-        self.assertEqual(log.unit_failed, 1)
-        self.assertEqual(log.error_ids.error_message, "no matching order")
-
-    @mute_logger("odoo.addons.data_import_log.models.data_import_log")
-    def test_unreadable_excel_file_is_closed(self):
-        # Not a zip archive at all, so openpyxl raises before we see a row.
-        log = self._create_log(
+        # Latin-1 content read as UTF-8, then not an Excel file at all.
+        csv_log = self._create_log(content="réf,qty\nD-1,2\n".encode("iso-8859-1"))
+        xlsx_log = self._create_log(
             content=b"not an excel file", file_name="feed.xlsx", file_format="xlsx"
         )
-        log._parse_file()
-        self.assertTrue(log.file_error)
-        self.assertEqual(log.state, "error")
-        self.assertTrue(log.error_ids)
+        for log in csv_log, xlsx_log:
+            log._parse_file()
+            self.assertTrue(log.file_error)
+            self.assertEqual(log.state, "error")
+            self.assertEqual(log.unit_total, 0)
+            self.assertTrue(log.error_ids)
 
     @mute_logger("odoo.addons.data_import_log.models.data_import_log")
     def test_grouping_that_raises_closes_the_file(self):
@@ -287,3 +207,37 @@ class TestDataImportJob(DataImportCase):
                 log._parse_file()
         self.assertFalse(log.file_error)
         self.assertEqual(log.state, "pending")
+
+    def test_rejected_units_are_written_back(self):
+        log = self._create_log(content=b"key,qty\nD-1,2\nD-2,3\n")
+
+        def only_second(self, unit_key, rows):
+            return REJECTED if unit_key == "2" else []
+
+        with patch(f"{MODEL}._import_unit", only_second):
+            log._parse_file()
+        fieldnames, rows = log._rejected_rows()
+        self.assertEqual(fieldnames, ["key", "qty"])
+        self.assertEqual(rows, [{"key": "D-2", "qty": "3"}])
+        self.assertEqual(log._rejected_file()[1], b"key,qty\r\nD-2,3\r\n")
+        imported = self._create_log(content=b"key,qty\nD-1,2\n")
+        with patch(f"{MODEL}._import_unit", return_value=[]):
+            imported._parse_file()
+        self.assertIsNone(imported._rejected_file())
+
+    def test_rejected_units_are_written_back_as_xlsx(self):
+        workbook = openpyxl.Workbook()
+        workbook.active.append(["key", "qty"])
+        workbook.active.append(["D-1", 2])
+        stream = io.BytesIO()
+        workbook.save(stream)
+        log = self._create_log(
+            content=stream.getvalue(), file_name="feed.xlsx", file_format="xlsx"
+        )
+        with patch(f"{MODEL}._import_unit", return_value=REJECTED):
+            log._parse_file()
+        back = openpyxl.load_workbook(io.BytesIO(log._rejected_file()[1]))
+        self.assertEqual(
+            [list(r) for r in back.active.iter_rows(values_only=True)],
+            [["key", "qty"], ["D-1", "2"]],
+        )

@@ -2,8 +2,11 @@
 # License LGPL-3.0 or later (https://www.gnu.org/licenses/lgpl).
 
 import base64
+from unittest.mock import patch
 
 from odoo.tests import TransactionCase
+
+MODEL = "odoo.addons.data_import_log.models.data_import_log.DataImportLog"
 
 
 class DataImportCase(TransactionCase):
@@ -21,3 +24,20 @@ class DataImportCase(TransactionCase):
                 **vals,
             )
         )
+
+    def _processing_log(self, keys, **vals):
+        """Return a parsed log whose units are still pending."""
+        log = self._create_log(**vals)
+        log.state = "processing"
+        self.env["data.import.unit"].create(
+            [{"log_id": log.id, "key": key, "rows": []} for key in keys]
+        )
+        return log
+
+    def _run_units(self, units, errors=()):
+        with patch(f"{MODEL}._import_unit", return_value=list(errors)):
+            for unit in units:
+                unit._run()
+
+    def _close(self):
+        self.env["data.import.log"]._cron_close_logs()

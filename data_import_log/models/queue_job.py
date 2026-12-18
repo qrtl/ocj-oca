@@ -7,38 +7,31 @@ from odoo import fields, models
 class QueueJob(models.Model):
     _inherit = "queue.job"
 
-    data_import_settled = fields.Boolean(
-        readonly=True,
-        help="Whether the unit this job imports has already been accounted for "
-        "on its import log. A job that is requeued must not count twice.",
+    data_import_log_id = fields.Many2one(
+        "data.import.log", readonly=True, index=True, ondelete="set null"
+    )
+    data_import_unit_id = fields.Many2one(
+        "data.import.unit", readonly=True, index=True, ondelete="set null"
     )
 
     def write(self, vals):
         res = super().write(vals)
         if vals.get("state") == "failed":
-            self._settle_failed_import_units()
+            self._fail_data_imports()
         return res
 
-    def _settle_failed_import_units(self):
-        """Account for an import job that ended in failure.
+    def _fail_data_imports(self):
+        """Record the failure of an import job on what it was importing.
 
-        A failing job's transaction, and any error row it wrote, is rolled
-        back before the failure is recorded; this runs in the environment that
-        records it, which is the one that survives.
+        A failing job's own transaction is rolled back before the failure is
+        recorded, so its unit or file would otherwise stay pending.
         """
         for job in self:
-            if job.model_name != "data.import.log":
-                continue
-            log = job.records
-            if len(log) != 1:
-                continue
-            if job.method_name == "_parse_file":
-                # Never read, so there are no units to account for.
-                if log.state == "pending":
-                    log._fail_file(job.exc_info or "")
-                continue
-            if job.method_name != "_run_unit" or log.state != "processing":
-                continue
-            if job.data_import_settled:
-                continue
-            log._settle_failed_unit(job, job.kwargs.get("unit_key"), job.exc_info or "")
+            reason = job.exc_info or ""
+            if job.data_import_unit_id.state == "pending":
+                job.data_import_unit_id._fail(reason)
+            elif (
+                job.method_name == "_parse_file"
+                and job.data_import_log_id.state == "pending"
+            ):
+                job.data_import_log_id._fail_file(reason)
