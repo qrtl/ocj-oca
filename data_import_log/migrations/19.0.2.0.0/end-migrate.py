@@ -43,15 +43,21 @@ def _rebuild_units(env, log, errors, jobs):
     except Exception:
         # A reader raises whatever its library raises.
         _logger.exception("Import log %s: no units rebuilt.", log.id)
+        if log.state == "processing":
+            # Left to the closing check, which closes it as unread.
+            log.state = "pending"
         return
     log.fieldnames = fieldnames
     waiting = env["data.import.unit"]
+    unknown = env["data.import.unit"]
     for key, unit_rows in groups.items():
         unit_jobs = jobs.get(str(key), env["queue.job"])
+        job_states = set(unit_jobs.mapped("state"))
         state = "rejected" if errors.get(str(key)) else "done"
-        if state == "done" and log.state == "processing":
-            if "done" not in unit_jobs.mapped("state"):
-                state = "pending"
+        if state == "done" and log.state == "processing" and "done" not in job_states:
+            # Only a job still waiting shows that the unit has not run. With
+            # no job left, it may have: it is not run again unasked.
+            state = "pending" if job_states & set(LIVE_JOB_STATES) else "failed"
         unit = env["data.import.unit"].create(
             {"log_id": log.id, "key": key, "rows": unit_rows, "state": state}
         )
@@ -66,6 +72,8 @@ def _rebuild_units(env, log, errors, jobs):
                 " data_import_unit_id = %s WHERE id IN %s",
                 (log.id, unit.id, tuple(unit_jobs.ids)),
             )
+        if state == "failed":
+            unknown |= unit
         if state == "pending":
             # The job there calls a method that is gone, and so cannot even
             # be loaded to be cancelled.
@@ -75,6 +83,16 @@ def _rebuild_units(env, log, errors, jobs):
                 (tuple(unit_jobs.ids or [0]), LIVE_JOB_STATES),
             )
             waiting |= unit
+    for unit in unknown:
+        unit._create_errors(
+            [
+                {
+                    "reference": unit.key,
+                    "error_message": "Upgrade: no job tells whether this unit "
+                    "was imported.",
+                }
+            ]
+        )
     for unit in waiting:
         unit._enqueue()
 
@@ -90,6 +108,14 @@ def migrate(cr, version):
     errors = {}
     for log_id, key, ids in cr.fetchall():
         errors.setdefault(log_id, {})[key] = ids
+    # The finalize job of a file is replaced by the closing check, and would
+    # close the file over the units queued again below.
+    cr.execute(
+        "UPDATE queue_job SET state = 'cancelled', date_cancelled = now()"
+        " WHERE model_name = 'data.import.log' AND method_name = '_finalize'"
+        " AND state IN %s",
+        (LIVE_JOB_STATES,),
+    )
     jobs = _old_jobs(env)
     _link_parse_jobs(env)
     logs = env["data.import.log"].search(
