@@ -26,9 +26,11 @@
                     </group>
                     <notebook>
                         <page string="Rows" name="rows">
-                            <div class="overflow-auto">
-                                <field name="rows_preview" nolabel="1" />
-                            </div>
+                            <field
+                                name="rows_text"
+                                nolabel="1"
+                                class="font-monospace"
+                            />
                         </page>
                         <page string="Errors" name="errors" invisible="not error_ids">
                             <field name="error_ids">
