@@ -64,8 +64,6 @@ class DataImportLog(models.Model):
         default=True,
         help="Whether the first row of the file holds the column names.",
     )
-    model_id = fields.Many2one("ir.model", string="Model")
-    model_name = fields.Char(related="model_id.model", string="Model Name")
     state = fields.Selection(
         [
             ("pending", "Pending"),

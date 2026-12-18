@@ -46,8 +46,6 @@
                             <field name="date_done" />
                             <field name="unit_total" />
                             <field name="unit_failed" />
-                            <field name="model_id" />
-                            <field name="model_name" invisible="1" />
                             <field
                                 name="company_id"
                                 groups="base.group_multi_company"
@@ -104,7 +102,6 @@
                 <field name="file_name" />
                 <field name="unit_total" />
                 <field name="unit_failed" />
-                <field name="model_id" />
                 <field name="company_id" groups="base.group_multi_company" />
                 <field name="state" />
             </list>
@@ -116,7 +113,6 @@
         <field name="arch" type="xml">
             <search string="Search Logs">
                 <field name="file_name" />
-                <field name="model_id" />
                 <filter
                     name="filter_date_start"
                     string="Started On"
@@ -128,11 +124,6 @@
                     name="groupby_date_start"
                     string="Started On"
                     context="{'group_by':'date_start'}"
-                />
-                <filter
-                    name="model_id"
-                    string="Model"
-                    context="{'group_by':'model_id'}"
                 />
             </search>
         </field>
