@@ -1,6 +1,7 @@
 # Copyright 2018 Camptocamp (https://www.camptocamp.com).
 # License LGPL-3.0 or later (https://www.gnu.org/licenses/lgpl.html)
 
+import json
 import logging
 from functools import partialmethod
 
@@ -281,7 +282,7 @@ class ServerEnvMixin(models.AbstractModel):
         # env-computed fields are not stored, so we can't search them in SQL.
         # Load all records and filter them in memory instead. These config
         # models hold very few records, so the full scan is acceptable.
-        all_records = self.search([])  # pylint: disable=no-search-all
+        all_records = self.with_context(active_test=False).search([])  # pylint: disable=no-search-all
         matched = all_records.filtered_domain([(field_name, operator, value)])
         return [("id", "in", matched.ids)]
 
@@ -367,14 +368,15 @@ class ServerEnvMixin(models.AbstractModel):
         setattr(type(self), inverse_method_name, inverse_method)
         field.inverse = inverse_method_name
 
-        search_method_name = f"_search_server_env_{field.name}"
-        search_method = _partialmethod(
-            type(self)._search_server_env,
-            field.name,
-            __name__=search_method_name,
-        )
-        setattr(type(self), search_method_name, search_method)
-        field.search = search_method_name
+        if not field.search:
+            search_method_name = f"_search_server_env_{field.name}"
+            search_method = _partialmethod(
+                type(self)._search_server_env,
+                field.name,
+                __name__=search_method_name,
+            )
+            setattr(type(self), search_method_name, search_method)
+            field.search = search_method_name
 
         field.store = False
         field.required = False
@@ -441,3 +443,53 @@ class ServerEnvMixin(models.AbstractModel):
             self._server_env_transform_field_to_read_from_env(field)
             self._server_env_add_is_editable_field(field)
         return super()._post_model_setup__()
+
+    @api.model
+    def _preserve_not_env_managed_data(self, field_name_list):
+        """
+        Helper function typically used for hooks and migration scripts.
+        Restores database values for fields transitioning to 'server env managed'.
+
+        When a field is defined as managed by the server environment, Odoo
+        ignores the value stored in the database, prioritizing the environment
+        configuration instead. If no environment configuration exists, the field
+        may effectively lose its previous value.
+
+        This method forces to 'persist' these values if they are not
+        explicitly overridden by the current environment configuration.
+
+        Note: if a field is already server-env managed (ie it already has a
+        value stored in its ``<field>_env_default`` companion field, for
+        instance because the mixin was already applied to it by another
+        module before), its raw column may only contain stale data from
+        before it became a non-stored field. In that case, we must not
+        overwrite the existing (up to date) default value with it.
+        """
+        self.flush_model(["server_env_defaults"])
+        self.env.cr.execute(f"SELECT * FROM {self._table}")
+        for row in self.env.cr.dictfetchall():
+            record = (
+                self.env[self._name]
+                .with_context(active_test=False)
+                .search([("id", "=", row["id"])])
+            )
+            if record:
+                record_values = {}
+                # Read the already preserved defaults from the raw JSON column
+                # rather than through the ORM: a selection value may belong to
+                # a module that is not loaded yet at migration time (e.g.
+                # 'outlook' from microsoft_outlook), which the ORM rejects.
+                env_defaults = json.loads(row.get("server_env_defaults") or "{}")
+                for field_name in field_name_list:
+                    if field_name not in row:
+                        continue
+                    default_field = self._server_env_default_fieldname(field_name)
+                    if default_field and env_defaults.get(default_field):
+                        # A value is already preserved for this field
+                        # (eg. set by a previous server-env managed version
+                        # of the field): keep it, do not clobber it with the
+                        # (possibly stale) raw column value.
+                        continue
+                    record_values[field_name] = row[field_name]
+                if record_values:
+                    record.update(record_values)
