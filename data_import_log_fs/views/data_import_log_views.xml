@@ -5,7 +5,7 @@
         <field name="model">data.import.log</field>
         <field name="inherit_id" ref="data_import_log.data_import_log_view_form" />
         <field name="arch" type="xml">
-            <field name="model_id" position="before">
+            <field name="unit_failed" position="after">
                 <field name="pickup_id" />
             </field>
         </field>

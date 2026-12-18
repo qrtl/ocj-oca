@@ -29,6 +29,7 @@
                     <group>
                         <group string="Source">
                             <field name="backend_id" />
+                            <field name="import_type" />
                             <field name="filename_pattern" />
                             <field name="file_format" />
                             <field name="encoding" invisible="file_format != 'csv'" />

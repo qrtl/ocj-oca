@@ -15,6 +15,7 @@ LOG_MODEL = "odoo.addons.data_import_log.models.data_import_log.DataImportLog"
 PICKUP_MODEL = (
     "odoo.addons.data_import_log_fs.models.data_import_pickup.DataImportPickup"
 )
+UNIT_MODEL = "odoo.addons.data_import_log.models.data_import_unit.DataImportUnit"
 FEED = b"key,qty\nD-1,2\nD-2,3\n"
 
 
@@ -44,6 +45,17 @@ class TestDataImportPickup(TransactionCase):
         for path in ("in", "processing", "done", "error"):
             memory.makedirs(f"/test_pickup/{path}", exist_ok=True)
         self.fs = self.pickup.backend_id.fs
+        # A scan is followed by the closing check, which a job triggers.
+        scan = type(self.pickup)._scan
+
+        def scan_and_close(pickups):
+            logs = scan(pickups)
+            pickups.env["data.import.log"]._cron_close_logs()
+            return logs
+
+        patcher = patch(f"{PICKUP_MODEL}._scan", scan_and_close)
+        patcher.start()
+        self.addCleanup(patcher.stop)
 
     def _put(self, name, content=FEED):
         with self.fs.open(f"in/{name}", "wb") as fh:
@@ -79,7 +91,7 @@ class TestDataImportPickup(TransactionCase):
     def test_file_still_being_imported_is_not_overwritten(self):
         self._put("feed.csv")
         # The first import is still in flight: its units were never run.
-        with patch(f"{LOG_MODEL}._enqueue_unit"):
+        with patch(f"{UNIT_MODEL}._enqueue"):
             first = self.pickup._scan()
         self.assertEqual(first.state, "processing")
         # The sender resends the same name with corrected content.
@@ -161,7 +173,7 @@ class TestDataImportPickup(TransactionCase):
 
     def test_file_is_held_while_units_are_in_flight(self):
         self._put("feed.csv")
-        with patch(f"{LOG_MODEL}._enqueue_unit"):
+        with patch(f"{UNIT_MODEL}._enqueue"):
             logs = self.pickup._scan()
         self.assertEqual(logs.state, "processing")
         self.assertEqual(self._names("processing"), ["feed.csv"])
@@ -233,7 +245,7 @@ class TestDataImportPickup(TransactionCase):
     def test_without_processing_path_file_in_flight_is_not_taken_again(self):
         self._without_processing_path()
         self._put("feed.csv")
-        with patch(f"{LOG_MODEL}._enqueue_unit"):
+        with patch(f"{UNIT_MODEL}._enqueue"):
             first = self.pickup._scan()
         self.assertEqual(first.state, "processing")
         self.assertEqual(self._names("in"), ["feed.csv"])
@@ -242,14 +254,14 @@ class TestDataImportPickup(TransactionCase):
     def test_without_processing_path_file_replaced_in_flight_waits(self):
         self._without_processing_path()
         self._put("feed.csv")
-        with patch(f"{LOG_MODEL}._enqueue_unit"):
+        with patch(f"{UNIT_MODEL}._enqueue"):
             first = self.pickup._scan()
         # The sender resends the same name with corrected content.
         self._put("feed.csv", b"key,qty\nD-9,9\n")
         with patch(f"{LOG_MODEL}._import_unit", return_value=[]):
-            fieldnames, rows = first._read_rows()
-            for key, unit in first._group_rows(fieldnames, rows).items():
-                first._run_unit(key, unit)
+            for unit in first.unit_ids:
+                unit._run()
+        self.env["data.import.log"]._cron_close_logs()
         self.assertEqual(first.state, "done")
         # The new copy was not filed in place of the one imported ...
         self.assertEqual(self._names("done"), [])

@@ -69,6 +69,11 @@ class DataImportPickup(models.Model):
         default=True,
         help="Whether the first row of the files holds the column names.",
     )
+    import_type = fields.Selection(
+        selection="_selection_import_type",
+        help="What the files of this pick-up carry, which decides how their "
+        "units are imported.",
+    )
     log_ids = fields.One2many("data.import.log", "pickup_id", string="Import Logs")
     scan_error = fields.Text(
         "Last Scan Error",
@@ -83,6 +88,11 @@ class DataImportPickup(models.Model):
     )
 
     _name_uniq = models.Constraint("UNIQUE (name)", "A pick-up name must be unique.")
+
+    @api.model
+    def _selection_import_type(self):
+        field = self.env["data.import.log"]._fields["import_type"]
+        return field._description_selection(self.env)
 
     def _matching_names(self, names):
         """Return the names to take in, in a stable order."""
