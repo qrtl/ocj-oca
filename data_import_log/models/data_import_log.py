@@ -85,14 +85,15 @@ class DataImportLog(models.Model):
     unit_total = fields.Integer(
         "Units",
         compute="_compute_unit_counts",
-        help="Number of units (records or groups) to import.",
+        help="Number of units the file was split into. A unit is the rows "
+        "imported together, such as the rows of one document or one serial.",
     )
-    unit_settled = fields.Integer(
-        "Settled",
+    unit_failed = fields.Integer(
+        "Not Imported",
         compute="_compute_unit_counts",
-        help="Units that reached a final outcome.",
+        help="Units that were not imported: those rejected for their data, and "
+        "those whose job crashed or was lost. Their rows go to the rejected file.",
     )
-    unit_failed = fields.Integer("Failed", compute="_compute_unit_counts")
     file_error = fields.Boolean(
         "Unreadable",
         readonly=True,
@@ -116,7 +117,6 @@ class DataImportLog(models.Model):
         for log in self:
             by_state = {state: counts.get((log.id, state), 0) for state in UNIT_STATES}
             log.unit_total = sum(by_state.values())
-            log.unit_settled = log.unit_total - by_state["pending"]
             log.unit_failed = by_state["rejected"] + by_state["failed"]
 
     def _content_hash(self, content):

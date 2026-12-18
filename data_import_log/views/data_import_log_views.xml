@@ -45,7 +45,6 @@
                             <field name="date_start" />
                             <field name="date_done" />
                             <field name="unit_total" />
-                            <field name="unit_settled" />
                             <field name="unit_failed" />
                             <field name="model_id" />
                             <field name="model_name" invisible="1" />
