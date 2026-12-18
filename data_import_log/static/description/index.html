@@ -380,18 +380,22 @@ unattended, as a scheduled feed of files rather than a user driving a
 wizard:</p>
 <ul class="simple">
 <li><tt class="docutils literal">data.import.log</tt>, one record per imported file, carrying the file
-itself, the hash of its content, its format and its character
-encoding.</li>
-<li><tt class="docutils literal">data.import.error</tt>, one record per rejected unit, linked to its
-log.</li>
+itself, the hash of its content, its format, its character encoding
+and the type of import it is.</li>
+<li><tt class="docutils literal">data.import.unit</tt>, one record per unit of a file, carrying its rows
+and what became of it: pending, imported, rejected or failed.</li>
+<li><tt class="docutils literal">data.import.error</tt>, the errors a unit was rejected or failed for.</li>
 </ul>
 <p>A file is imported as one job per unit, so that a unit is a transaction:
 a rejected unit is isolated instead of costing the rest of the file. A
 unit is a row by default, or whatever the consuming module groups
-together where the interface is atomic over a document. Each unit
-accounts for itself, whatever its outcome, and the file is closed once
-they all have — including when a unit crashes, or when a job disappears
-and nothing would otherwise settle it.</p>
+together where the interface is atomic over a document. Each job records
+the outcome on its unit, and a scheduled check closes the file once none
+of its units is pending, including when a job crashed, or was cancelled
+and would never have run.</p>
+<p>A unit that was rejected or failed can be retried from its record once
+its file is closed, for example after the master data it was rejected
+for is corrected.</p>
 <p>Files are read and written in CSV and in Excel, by column position where
 the interface defines its layout that way, so that the units that were
 rejected can be reported back in the format they arrived in.</p>
@@ -412,16 +416,22 @@ of modules that implement a specific import.</p>
 </div>
 <div class="section" id="usage">
 <h2><a class="toc-backref" href="#toc-entry-1">Usage</a></h2>
-<p>A module implementing an import creates a log for the file it took in,
-splits the file into units, and implements what importing one unit
+<p>A module implementing an import adds its type, creates a log for the
+file it took in, and implements what importing one unit of that type
 means.</p>
-<p>Create the log with the file attached and the hash of its content:</p>
+<p>Add the type to <tt class="docutils literal">import_type</tt> of <tt class="docutils literal">data.import.log</tt>:</p>
+<pre class="literal-block">
+import_type = fields.Selection(selection_add=[(&quot;my_feed&quot;, &quot;My Feed&quot;)])
+</pre>
+<p>Create the log with the file attached, the hash of its content and its
+type:</p>
 <pre class="literal-block">
 log = env[&quot;data.import.log&quot;].create({
     &quot;attachment_id&quot;: attachment.id,
     &quot;content_hash&quot;: env[&quot;data.import.log&quot;]._content_hash(content),
     &quot;file_format&quot;: &quot;csv&quot;,
     &quot;encoding&quot;: &quot;cp932&quot;,
+    &quot;import_type&quot;: &quot;my_feed&quot;,
 })
 </pre>
 <p>The same content may be logged more than once, as a sender may resend a
@@ -432,22 +442,31 @@ to help it.</p>
 <pre class="literal-block">
 log._enqueue_parse()
 </pre>
-<p>The file is read in the same way whichever format it is in, split into
-units by <tt class="docutils literal">_group_rows</tt>, and one job is scheduled per unit. Every row
-is a unit by default; override <tt class="docutils literal">_group_rows</tt> to return <tt class="docutils literal">{key: rows}</tt>
-when rows have to be imported together. The rejected units are written
-back from the same grouping, so do not split the file elsewhere.</p>
-<p>Implement <tt class="docutils literal">_import_unit</tt> on <tt class="docutils literal">data.import.log</tt>. It is called once per
-unit, in its own job and its own transaction:</p>
+<p>The file is read in the same way whichever format it is in and split
+into units by <tt class="docutils literal">_group_rows</tt>. Each unit is recorded with its rows, and
+one job is scheduled per unit. Every row is a unit by default; override
+<tt class="docutils literal">_group_rows</tt> to return <tt class="docutils literal">{key: rows}</tt> when rows have to be imported
+together.</p>
+<p>Implement <tt class="docutils literal">_import_unit_&lt;import type&gt;</tt> on <tt class="docutils literal">data.import.log</tt>, here
+<tt class="docutils literal">_import_unit_my_feed(unit_key, rows)</tt>. It is called once per unit, in
+its own job and its own transaction:</p>
 <ul class="simple">
 <li>return an empty list when the unit is imported;</li>
 <li>return a list of values for <tt class="docutils literal">data.import.error</tt> when the unit is
 rejected;</li>
-<li>raise <tt class="docutils literal">RetryableJobError</tt> when the failure is transient and the
-unit should be attempted again.</li>
+<li>raise <tt class="docutils literal">RetryableJobError</tt> when the failure is transient and the unit
+should be attempted again.</li>
 </ul>
 <p>Anything else raised is a crash: the transaction is rolled back and the
-unit is reported as failed with its traceback.</p>
+unit is recorded as failed with its traceback.</p>
+<p>The “Data Import Log: close finished imports” scheduled action closes a
+file once none of its units is pending. The unit jobs trigger it, so
+keep it active. It also gives up, as failed, a unit whose job was
+cancelled or deleted and that was left pending for an hour.</p>
+<p>The units that were not imported are written back from their records, as
+a file of the format the source arrived in. A job requeued from the Job
+Queue does nothing for a unit that already has an outcome: use Retry on
+the unit, which is offered once its file is closed.</p>
 <p>Two hooks are called when the file is closed:</p>
 <ul class="simple">
 <li><tt class="docutils literal">_finalize_file</tt>, to dispose of the source file, extended by the

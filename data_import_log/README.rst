@@ -36,19 +36,24 @@ This module provides the log models for data imports that run
 unattended, as a scheduled feed of files rather than a user driving a
 wizard:
 
--  ``data.import.log``, one record per imported file, carrying the file
-   itself, the hash of its content, its format and its character
-   encoding.
--  ``data.import.error``, one record per rejected unit, linked to its
-   log.
+- ``data.import.log``, one record per imported file, carrying the file
+  itself, the hash of its content, its format, its character encoding
+  and the type of import it is.
+- ``data.import.unit``, one record per unit of a file, carrying its rows
+  and what became of it: pending, imported, rejected or failed.
+- ``data.import.error``, the errors a unit was rejected or failed for.
 
 A file is imported as one job per unit, so that a unit is a transaction:
 a rejected unit is isolated instead of costing the rest of the file. A
 unit is a row by default, or whatever the consuming module groups
-together where the interface is atomic over a document. Each unit
-accounts for itself, whatever its outcome, and the file is closed once
-they all have — including when a unit crashes, or when a job disappears
-and nothing would otherwise settle it.
+together where the interface is atomic over a document. Each job records
+the outcome on its unit, and a scheduled check closes the file once none
+of its units is pending, including when a job crashed, or was cancelled
+and would never have run.
+
+A unit that was rejected or failed can be retried from its record once
+its file is closed, for example after the master data it was rejected
+for is corrected.
 
 Files are read and written in CSV and in Excel, by column position where
 the interface defines its layout that way, so that the units that were
@@ -65,11 +70,18 @@ of modules that implement a specific import.
 Usage
 =====
 
-A module implementing an import creates a log for the file it took in,
-splits the file into units, and implements what importing one unit
+A module implementing an import adds its type, creates a log for the
+file it took in, and implements what importing one unit of that type
 means.
 
-Create the log with the file attached and the hash of its content:
+Add the type to ``import_type`` of ``data.import.log``:
+
+::
+
+   import_type = fields.Selection(selection_add=[("my_feed", "My Feed")])
+
+Create the log with the file attached, the hash of its content and its
+type:
 
 ::
 
@@ -78,6 +90,7 @@ Create the log with the file attached and the hash of its content:
        "content_hash": env["data.import.log"]._content_hash(content),
        "file_format": "csv",
        "encoding": "cp932",
+       "import_type": "my_feed",
    })
 
 The same content may be logged more than once, as a sender may resend a
@@ -91,30 +104,41 @@ Schedule the parsing of the file:
 
    log._enqueue_parse()
 
-The file is read in the same way whichever format it is in, split into
-units by ``_group_rows``, and one job is scheduled per unit. Every row
-is a unit by default; override ``_group_rows`` to return ``{key: rows}``
-when rows have to be imported together. The rejected units are written
-back from the same grouping, so do not split the file elsewhere.
+The file is read in the same way whichever format it is in and split
+into units by ``_group_rows``. Each unit is recorded with its rows, and
+one job is scheduled per unit. Every row is a unit by default; override
+``_group_rows`` to return ``{key: rows}`` when rows have to be imported
+together.
 
-Implement ``_import_unit`` on ``data.import.log``. It is called once per
-unit, in its own job and its own transaction:
+Implement ``_import_unit_<import type>`` on ``data.import.log``, here
+``_import_unit_my_feed(unit_key, rows)``. It is called once per unit, in
+its own job and its own transaction:
 
--  return an empty list when the unit is imported;
--  return a list of values for ``data.import.error`` when the unit is
-   rejected;
--  raise ``RetryableJobError`` when the failure is transient and the
-   unit should be attempted again.
+- return an empty list when the unit is imported;
+- return a list of values for ``data.import.error`` when the unit is
+  rejected;
+- raise ``RetryableJobError`` when the failure is transient and the unit
+  should be attempted again.
 
 Anything else raised is a crash: the transaction is rolled back and the
-unit is reported as failed with its traceback.
+unit is recorded as failed with its traceback.
+
+The "Data Import Log: close finished imports" scheduled action closes a
+file once none of its units is pending. The unit jobs trigger it, so
+keep it active. It also gives up, as failed, a unit whose job was
+cancelled or deleted and that was left pending for an hour.
+
+The units that were not imported are written back from their records, as
+a file of the format the source arrived in. A job requeued from the Job
+Queue does nothing for a unit that already has an outcome: use Retry on
+the unit, which is offered once its file is closed.
 
 Two hooks are called when the file is closed:
 
--  ``_finalize_file``, to dispose of the source file, extended by the
-   module that knows where the file is stored;
--  ``_notify_outcome``, called when the import did not fully succeed,
-   which posts a summary on the log by default.
+- ``_finalize_file``, to dispose of the source file, extended by the
+  module that knows where the file is stored;
+- ``_notify_outcome``, called when the import did not fully succeed,
+  which posts a summary on the log by default.
 
 Logs and their files are visible to the members of the Data Import Log
 group and to administrators; add the users who follow the imports to
@@ -141,9 +165,9 @@ Authors
 Contributors
 ------------
 
--  `Quartile <https://www.quartile.co>`__:
+- `Quartile <https://www.quartile.co>`__:
 
-   -  Aung Ko Ko Lin
+  - Aung Ko Ko Lin
 
 Maintainers
 -----------
