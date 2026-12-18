@@ -37,10 +37,19 @@ class DataImportUnit(models.Model):
     error_ids = fields.One2many("data.import.error", "unit_id", string="Errors")
     job_ids = fields.One2many("queue.job", "data_import_unit_id", string="Jobs")
 
-    @api.depends("rows")
+    @api.depends("rows", "log_id.fieldnames")
     def _compute_rows_text(self):
         for unit in self:
-            unit.rows_text = json.dumps(unit.rows or [], indent=2, ensure_ascii=False)
+            # The database returns the keys of a row in an order of its own.
+            names = unit.log_id.fieldnames or []
+            rows = [
+                {
+                    **{key: row[key] for key in row if key not in names},
+                    **{name: row[name] for name in names if name in row},
+                }
+                for row in unit.rows or []
+            ]
+            unit.rows_text = json.dumps(rows, indent=2, ensure_ascii=False)
 
     def _job_store_values(self, job):
         return {"data_import_unit_id": self.id, "data_import_log_id": self.log_id.id}
