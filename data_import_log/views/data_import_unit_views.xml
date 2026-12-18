@@ -13,7 +13,11 @@
                         invisible="state not in ('rejected', 'failed')"
                         groups="base.group_system"
                     />
-                    <field name="state" widget="statusbar" />
+                    <field
+                        name="state"
+                        widget="statusbar"
+                        statusbar_visible="pending"
+                    />
                 </header>
                 <sheet>
                     <group>
