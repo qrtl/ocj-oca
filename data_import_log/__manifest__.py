@@ -14,6 +14,7 @@
     "data": [
         "security/data_import_security.xml",
         "security/ir.model.access.csv",
+        "views/data_import_unit_views.xml",
         "views/data_import_log_views.xml",
         "data/ir_cron.xml",
     ],

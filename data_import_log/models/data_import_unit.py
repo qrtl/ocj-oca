@@ -1,7 +1,9 @@
 # Copyright 2026 Quartile (https://www.quartile.co)
 # License LGPL-3.0 or later (https://www.gnu.org/licenses/lgpl).
 
-from odoo import fields, models
+from markupsafe import Markup
+
+from odoo import api, fields, models
 from odoo.exceptions import UserError
 
 LIVE_JOB_STATES = ("pending", "enqueued", "started", "wait_dependencies")
@@ -18,6 +20,7 @@ class DataImportUnit(models.Model):
     )
     key = fields.Char(required=True, readonly=True)
     rows = fields.Json(readonly=True)
+    rows_preview = fields.Html(compute="_compute_rows_preview", sanitize=False)
     state = fields.Selection(
         [
             ("pending", "Pending"),
@@ -33,6 +36,22 @@ class DataImportUnit(models.Model):
     )
     error_ids = fields.One2many("data.import.error", "unit_id", string="Errors")
     job_ids = fields.One2many("queue.job", "data_import_unit_id", string="Jobs")
+
+    @api.depends("rows", "log_id.fieldnames")
+    def _compute_rows_preview(self):
+        cell = Markup("<td>%s</td>")
+        for unit in self:
+            names = unit.log_id.fieldnames or list((unit.rows or [{}])[0])
+            head = Markup("").join(Markup("<th>%s</th>") % name for name in names)
+            body = Markup("").join(
+                Markup("<tr>%s</tr>")
+                % Markup("").join(cell % row.get(name, "") for name in names)
+                for row in unit.rows or []
+            )
+            unit.rows_preview = Markup(
+                '<table class="table table-sm table-bordered">'
+                "<thead><tr>%s</tr></thead><tbody>%s</tbody></table>"
+            ) % (head, body)
 
     def _job_store_values(self, job):
         return {"data_import_unit_id": self.id, "data_import_log_id": self.log_id.id}
