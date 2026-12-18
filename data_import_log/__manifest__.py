@@ -3,7 +3,7 @@
 {
     "name": "Data Import Log",
     "summary": "Log models for unattended data imports, with per-record errors",
-    "version": "19.0.1.0.0",
+    "version": "19.0.2.0.0",
     "category": "Tools",
     "author": "Quartile, Odoo Community Association (OCA)",
     "maintainers": ["AungKoKoLin1997"],
