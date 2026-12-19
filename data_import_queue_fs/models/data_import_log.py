@@ -56,6 +56,7 @@ class DataImportLog(models.Model):
                 ("pickup_id", "=", pickup.id),
                 ("file_name", "=", self.file_name),
                 ("state", "in", ["pending", "processing"]),
+                ("id", ">", self.id),
             ],
             limit=1,
         ):

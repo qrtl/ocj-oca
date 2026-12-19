@@ -292,6 +292,17 @@ class TestDataImportPickup(TransactionCase):
         self.env["data.import.log"]._cron_close_logs()
         self.assertEqual((first.state, second.state), ("done", "processing"))
         self.assertEqual(self._names("processing"), ["feed.csv"])
+        # The later import releases its file even while the earlier is retried.
+        with patch(f"{UNIT_MODEL}._enqueue"):
+            first.unit_ids.write({"state": "rejected"})
+            first.state = "error"
+            first.unit_ids.action_retry()
+        with patch(f"{LOG_MODEL}._import_unit", return_value=[]):
+            for unit in second.unit_ids:
+                unit._run()
+        self.env["data.import.log"]._cron_close_logs()
+        self.assertEqual((first.state, second.state), ("processing", "done"))
+        self.assertEqual(self._names("processing"), [])
 
     def test_rejected_units_of_a_replaced_file_are_still_written(self):
         self._without_processing_path()
