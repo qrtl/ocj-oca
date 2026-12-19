@@ -23,8 +23,9 @@ class DataImportPickup(models.Model):
     name = fields.Char(required=True)
     sequence = fields.Integer(
         default=10,
-        help="Order the pick-ups are scanned in, for feeds whose files depend "
-        "on one another.",
+        help="Order the pick-ups are scanned in, and so the order their files "
+        "are queued in. It does not make one file wait for another: their "
+        "jobs may run side by side.",
     )
     active = fields.Boolean(default=True)
     company_id = fields.Many2one("res.company", default=lambda self: self.env.company)
