@@ -1,7 +1,6 @@
 # Copyright 2026 Quartile (https://www.quartile.co)
 # License LGPL-3.0 or later (https://www.gnu.org/licenses/lgpl).
 
-import base64
 import logging
 import re
 
@@ -56,23 +55,12 @@ class DataImportPickup(models.Model):
         default=r".*\.csv$",
         help="Only the files whose name matches this regular expression are picked up.",
     )
-    file_format = fields.Selection(
-        [("csv", "CSV"), ("xlsx", "Excel")], required=True, default="csv"
-    )
-    encoding = fields.Char(default="utf-8")
-    column_names = fields.Text(
-        help="Names to give the columns, one per line, in the order they appear "
-        "in the files of this pick-up. Leave empty to take them from the "
-        "header row.",
-    )
-    has_header = fields.Boolean(
-        default=True,
-        help="Whether the first row of the files holds the column names.",
-    )
-    import_type = fields.Selection(
-        selection="_selection_import_type",
-        help="What the files of this pick-up carry, which decides how their "
-        "units are imported.",
+    type_id = fields.Many2one(
+        "data.import.type",
+        string="Import Type",
+        required=True,
+        ondelete="restrict",
+        help="What the files carry, which decides how they are read and imported.",
     )
     log_ids = fields.One2many("data.import.log", "pickup_id", string="Import Logs")
     scan_error = fields.Text(
@@ -88,11 +76,6 @@ class DataImportPickup(models.Model):
     )
 
     _name_uniq = models.Constraint("UNIQUE (name)", "A pick-up name must be unique.")
-
-    @api.model
-    def _selection_import_type(self):
-        field = self.env["data.import.log"]._fields["import_type"]
-        return field._description_selection(self.env)
 
     def _matching_names(self, names):
         """Return the names to take in, in a stable order."""
@@ -143,34 +126,12 @@ class DataImportPickup(models.Model):
             return self.env["data.import.log"]
         with fs.open(source, "rb") as fh:
             content = fh.read()
-        log_model = self.env["data.import.log"]
-        content_hash = log_model._content_hash(content)
-        if log_model.search_count(
-            [
-                ("pickup_id", "=", self.id),
-                ("file_name", "=", name),
-                ("content_hash", "=", content_hash),
-                ("state", "=", "done"),
-            ],
-            limit=1,
-        ):
+        log = self.type_id._take_in(
+            name, content, pickup_id=self.id, company_id=self.company_id.id
+        )
+        if not log:
             _logger.info("%s was imported in full already, left in place.", source)
-            return log_model
-        attachment = self.env["ir.attachment"].create(
-            {"name": name, "datas": base64.b64encode(content)}
-        )
-        log = log_model.create(
-            {
-                "pickup_id": self.id,
-                "attachment_id": attachment.id,
-                "content_hash": content_hash,
-                "file_format": self.file_format,
-                "encoding": self.encoding,
-                "column_names": self.column_names,
-                "has_header": self.has_header,
-                "company_id": self.company_id.id,
-            }
-        )
+            return log
         if self.path_processing:
             fs.mv(source, self._held_path(name))
         return log

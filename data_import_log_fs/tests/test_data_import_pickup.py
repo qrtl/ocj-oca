@@ -32,8 +32,13 @@ class TestDataImportPickup(TransactionCase):
                 "directory_path": "/test_pickup",
             }
         )
+        cls.type = cls.env["data.import.type"].create({"name": "Test Feed"})
         cls.pickup = cls.env["data.import.pickup"].create(
-            {"name": "Test Feed", "backend_id": cls.backend.id}
+            {
+                "name": "Test Feed",
+                "backend_id": cls.backend.id,
+                "type_id": cls.type.id,
+            }
         )
 
     def setUp(self):
@@ -76,17 +81,17 @@ class TestDataImportPickup(TransactionCase):
         self.assertEqual(self._names("done"), ["feed.csv"])
         self.assertEqual(self._names("processing"), [])
 
-    def test_column_names_of_the_pickup_reach_the_log(self):
+    def test_file_is_read_as_its_import_type_says(self):
         # The header says something else: the columns are read by position.
-        self.pickup.column_names = "doc\nqty"
+        self.type.column_names = "doc\nqty"
         self._put("feed.csv", b"A,B\nD-1,2\n")
         with patch(f"{LOG_MODEL}._import_unit", return_value=[]):
             logs = self.pickup._scan()
-        self.assertEqual(logs.column_names, "doc\nqty")
+        self.assertEqual(logs.type_id, self.type)
         self.assertEqual(
             logs._read_rows(), (["doc", "qty"], [{"doc": "D-1", "qty": "2"}])
         )
-        self.pickup.column_names = False
+        self.type.column_names = False
 
     def test_file_still_being_imported_is_not_overwritten(self):
         self._put("feed.csv")
@@ -288,7 +293,11 @@ class TestDataImportPickup(TransactionCase):
             {"name": "Broken", "code": "broken_test", "protocol": "sftp"}
         )
         broken = self.env["data.import.pickup"].create(
-            {"name": "Broken Feed", "backend_id": broken_backend.id}
+            {
+                "name": "Broken Feed",
+                "backend_id": broken_backend.id,
+                "type_id": self.type.id,
+            }
         )
         self._put("feed.csv")
         with patch(f"{LOG_MODEL}._import_unit", return_value=[]):
@@ -302,7 +311,11 @@ class TestDataImportPickup(TransactionCase):
             {"name": "Unreachable", "code": "unreachable_test", "protocol": "sftp"}
         )
         return self.env["data.import.pickup"].create(
-            {"name": "Unreachable Feed", "backend_id": backend.id}
+            {
+                "name": "Unreachable Feed",
+                "backend_id": backend.id,
+                "type_id": self.type.id,
+            }
         )
 
     def _comments(self, pickup):

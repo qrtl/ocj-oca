@@ -378,9 +378,9 @@ ul.auto-toc {
 <p>This module picks import files up from a filesystem storage and logs
 them.</p>
 <p>A pick-up definition is a storage backend, the directories a file
-travels through, the pattern the files are named by and the layout of
-their columns. A scheduled scan lists the incoming directory, skips the
-files still being written, creates one import log per file with the file
+travels through, the pattern the files are named by and their import
+type. A scheduled scan lists the incoming directory, skips the files
+still being written, creates one import log per file with the file
 attached, and holds the file aside while it is imported, so that a later
 scan neither takes it again nor overwrites it.</p>
 <p>The file is released when its log closes. One that was read is filed as
@@ -410,8 +410,8 @@ local directory.</p>
 <p>Create a storage backend (<tt class="docutils literal">fs_storage</tt>), then a pick-up under Data
 Import &gt; Data Import Settings &gt; Data Import Pick-ups, giving it the
 incoming, processing, done and error directories relative to that
-backend, the pattern its files are named by, the format and encoding
-they arrive in, and the import type of its files, which its logs take.</p>
+backend, the pattern its files are named by, and the import type of its
+files, which says how they are read and imported.</p>
 <p>Leave the processing directory empty when the storage offers none: a
 file then stays in the incoming directory while it is imported, and its
 open import log keeps a later scan from taking it again. A file replaced
@@ -426,9 +426,8 @@ first scan that succeeds. The first failure is posted on the pick-up for
 the users of the “Job Queue Manager” group, who are made its followers;
 the failures after it only update the error shown on the pick-up, until
 a scan succeeds and clears it.</p>
-<p>Add the import type and implement <tt class="docutils literal">_import_unit_&lt;import type&gt;</tt>, and if
-a unit is not a single row, <tt class="docutils literal">_group_rows</tt>, on <tt class="docutils literal">data.import.log</tt> —
-see <tt class="docutils literal">data_import_log</tt> for that contract.</p>
+<p>See <tt class="docutils literal">data_import_log</tt> for how an import type is defined and its import
+implemented.</p>
 </div>
 <div class="section" id="bug-tracker">
 <h2><a class="toc-backref" href="#toc-entry-2">Bug Tracker</a></h2>

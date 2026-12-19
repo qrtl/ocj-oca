@@ -3,7 +3,7 @@
 
 import logging
 
-from odoo import api, fields, models
+from odoo import fields, models
 
 _logger = logging.getLogger(__name__)
 
@@ -14,13 +14,6 @@ class DataImportLog(models.Model):
     pickup_id = fields.Many2one(
         "data.import.pickup", string="Pick-up", readonly=True, ondelete="restrict"
     )
-
-    import_type = fields.Selection(compute="_compute_import_type", store=True)
-
-    @api.depends("pickup_id.import_type")
-    def _compute_import_type(self):
-        for log in self.filtered("pickup_id"):
-            log.import_type = log.pickup_id.import_type
 
     def _write_rejected_file(self):
         """Write the units that were rejected, for the sender to resend.
