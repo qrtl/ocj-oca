@@ -28,6 +28,12 @@ msgid "%(file)s was imported in full already."
 msgstr "%(file)s はすでにすべてインポート済みです。"
 
 #. module: data_import_queue
+#: code:addons/data_import_queue/models/data_import_type.py
+#, python-format
+msgid "%(type)s has no header row, so its column names are required."
+msgstr "%(type)s にはヘッダー行がないため、列名が必須です。"
+
+#. module: data_import_queue
 #. odoo-python
 #: code:addons/data_import_log/models/data_import_unit.py:0
 msgid "A job of this unit is already waiting to run."

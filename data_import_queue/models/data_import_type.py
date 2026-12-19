@@ -3,7 +3,8 @@
 
 import base64
 
-from odoo import fields, models
+from odoo import api, fields, models
+from odoo.exceptions import ValidationError
 
 
 class DataImportType(models.Model):
@@ -41,6 +42,17 @@ class DataImportType(models.Model):
         "all. Leave empty to import every row on its own.",
     )
     log_ids = fields.One2many("data.import.log", "type_id", string="Import Logs")
+
+    @api.constrains("has_header", "column_names")
+    def _check_column_names(self):
+        for import_type in self:
+            if not import_type.has_header and not import_type.column_names:
+                raise ValidationError(
+                    self.env._(
+                        "%(type)s has no header row, so its column names are required.",
+                        type=import_type.name,
+                    )
+                )
 
     def _take_in(self, name, content, **values):
         """Return the log created for a file of this type.

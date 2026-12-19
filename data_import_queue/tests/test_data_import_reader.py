@@ -5,7 +5,7 @@ import io
 
 import openpyxl
 
-from odoo.exceptions import UserError
+from odoo.exceptions import UserError, ValidationError
 
 from .common import DataImportCase
 
@@ -93,3 +93,10 @@ class TestDataImportReader(DataImportCase):
         content = b"reference,quantity\nD-001,3\n,\nD-002,12\n"
         log = self._create_log(content=content)
         self.assertEqual(log._read_rows(), (HEADER, ROWS))
+
+    def test_type_without_header_needs_its_column_names(self):
+        # Its first row would be taken for the header, and lost as data.
+        import_type = self.env["data.import.type"].create({"name": "Feed"})
+        with self.assertRaises(ValidationError):
+            import_type.has_header = False
+        import_type.write({"has_header": False, "column_names": "reference"})
