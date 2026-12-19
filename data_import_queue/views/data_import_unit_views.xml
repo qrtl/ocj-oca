@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<odoo>
+    <record id="data_import_unit_view_form" model="ir.ui.view">
+        <field name="name">data.import.unit.form</field>
+        <field name="model">data.import.unit</field>
+        <field name="arch" type="xml">
+            <form string="Import Unit" create="false" edit="false">
+                <header>
+                    <button
+                        name="action_retry"
+                        type="object"
+                        string="Retry"
+                        invisible="state not in ('rejected', 'failed')"
+                        groups="base.group_system"
+                    />
+                    <field
+                        name="state"
+                        widget="statusbar"
+                        statusbar_visible="pending"
+                    />
+                </header>
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="key" />
+                        </group>
+                        <group>
+                            <field name="log_id" />
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Rows" name="rows">
+                            <field
+                                name="rows_text"
+                                nolabel="1"
+                                class="font-monospace"
+                            />
+                        </page>
+                        <page string="Errors" name="errors" invisible="not error_ids">
+                            <field name="error_ids">
+                                <list>
+                                    <field name="row_no" />
+                                    <field name="reference" />
+                                    <field name="error_message" />
+                                </list>
+                            </field>
+                        </page>
+                        <page
+                            string="Jobs"
+                            name="jobs"
+                            groups="queue_job.group_queue_job_manager"
+                        >
+                            <field name="job_ids">
+                                <list>
+                                    <field name="name" />
+                                    <field name="date_created" />
+                                    <field name="date_done" />
+                                    <field name="state" />
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+</odoo>
