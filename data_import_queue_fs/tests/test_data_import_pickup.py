@@ -277,6 +277,22 @@ class TestDataImportPickup(TransactionCase):
         self.assertEqual(second.unit_total, 1)
         self.assertEqual(self._names("done"), ["feed.csv"])
 
+    def test_rejected_units_of_a_replaced_file_are_still_written(self):
+        self._without_processing_path()
+        self._put("feed.csv")
+        with patch(f"{UNIT_MODEL}._enqueue"):
+            first = self.pickup._scan()
+        self._put("feed.csv", b"key,qty\nD-9,9\n")
+        errors = [{"reference": "D-1", "error_message": "no such order"}]
+        with patch(f"{LOG_MODEL}._import_unit", return_value=errors):
+            first.unit_ids[0]._run()
+        with patch(f"{LOG_MODEL}._import_unit", return_value=[]):
+            first.unit_ids[1]._run()
+        self.env["data.import.log"]._cron_close_logs()
+        self.assertEqual(first.state, "partial")
+        self.assertEqual(self._names("error"), ["feed.csv"])
+        self.assertEqual(self._names("in"), ["feed.csv"])
+
     @mute_logger("odoo.addons.data_import_queue.models.data_import_log")
     def test_without_processing_path_unreadable_file_is_isolated(self):
         self._without_processing_path()

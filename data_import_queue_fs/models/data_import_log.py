@@ -47,6 +47,10 @@ class DataImportLog(models.Model):
         if not pickup:
             return
         fs = pickup.backend_id.fs
+        if not self.file_error:
+            # Whatever became of the source since: the units were rejected
+            # even if their file is gone or was replaced.
+            self._write_rejected_file()
         source = pickup._held_path(self.file_name)
         if not fs.exists(source):
             _logger.warning("%s is gone, nothing to move.", source)
@@ -56,8 +60,5 @@ class DataImportLog(models.Model):
             # was being imported. The new copy is for the next scan to take.
             _logger.info("%s was replaced during its import, left in place.", source)
             return
-        if self.file_error:
-            fs.mv(source, f"{pickup.path_error}/{self.file_name}")
-            return
-        self._write_rejected_file()
-        fs.mv(source, f"{pickup.path_done}/{self.file_name}")
+        target = pickup.path_error if self.file_error else pickup.path_done
+        fs.mv(source, f"{target}/{self.file_name}")
