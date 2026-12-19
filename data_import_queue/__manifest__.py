@@ -3,7 +3,7 @@
 {
     "name": "Data Import Queue",
     "summary": "Import files in the background, with a log and errors per unit",
-    "version": "19.0.2.2.0",
+    "version": "19.0.2.2.1",
     "category": "Tools",
     "author": "Quartile, Odoo Community Association (OCA)",
     "maintainers": ["AungKoKoLin1997"],
