@@ -10,8 +10,6 @@ _logger = logging.getLogger(__name__)
 
 # A file still being written is named so by convention, and is not ours yet.
 INCOMPLETE_SUFFIX = ".tmp"
-# Fixed, because it has to mean the same thing in every process that takes it.
-SCAN_LOCK_KEY = 84213310
 
 
 class DataImportPickup(models.Model):
@@ -184,8 +182,7 @@ class DataImportPickup(models.Model):
     def _scan_failed(self, error):
         """Record a failed scan, and tell the job managers when it is the first.
 
-        A storage that cannot be reached fails every run until it is back, so
-        only the first failure is announced, not each run of the cron.
+        A storage that cannot be reached fails every run until it is back.
         """
         self.ensure_one()
         values = {"scan_error": str(error) or repr(error)}
@@ -230,21 +227,7 @@ class DataImportPickup(models.Model):
 
     @api.model
     def _cron_scan(self):
-        """Scan every pick-up, unless a previous run is still going.
-
-        The lock is session-level because the scan commits per file, which
-        would release a transaction-level one halfway through. It is held on a
-        cursor of its own, which a database error in the scan cannot abort
-        before the lock is released.
-        """
-        with self.env.registry.cursor() as lock_cr:
-            lock_cr.execute("SELECT pg_try_advisory_lock(%s)", (SCAN_LOCK_KEY,))
-            if not lock_cr.fetchone()[0]:
-                _logger.info("Another scan is running, skipped.")
-                return
-            try:
-                # Configuration: a handful of records, all wanted.
-                # pylint: disable=no-search-all
-                self.search([])._scan()
-            finally:
-                lock_cr.execute("SELECT pg_advisory_unlock(%s)", (SCAN_LOCK_KEY,))
+        """Scan every pick-up."""
+        # Configuration: a handful of records, all wanted.
+        # pylint: disable=no-search-all
+        self.search([])._scan()

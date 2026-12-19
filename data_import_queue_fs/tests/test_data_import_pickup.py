@@ -4,13 +4,10 @@
 from unittest.mock import patch
 
 import fsspec
-import psycopg2
 
 from odoo import Command
 from odoo.tests import TransactionCase
 from odoo.tools import mute_logger
-
-from ..models.data_import_pickup import SCAN_LOCK_KEY
 
 LOG_MODEL = "odoo.addons.data_import_queue.models.data_import_log.DataImportLog"
 PICKUP_MODEL = (
@@ -81,6 +78,7 @@ class TestDataImportPickup(TransactionCase):
         self.assertEqual(self._names("in"), [])
         self.assertEqual(self._names("done"), ["feed.csv"])
         self.assertEqual(self._names("processing"), [])
+        self.assertEqual(self._names("error"), [])
 
     def test_file_is_read_as_its_import_type_says(self):
         # The header says something else: the columns are read by position.
@@ -125,17 +123,11 @@ class TestDataImportPickup(TransactionCase):
             (self.pickup | second)._scan()
         self.assertEqual(scanned, ["Second Feed", self.pickup.name])
 
-    def test_incomplete_file_is_left_alone(self):
+    def test_incomplete_or_unmatched_file_is_left_alone(self):
         self._put("feed.csv.tmp")
-        logs = self.pickup._scan()
-        self.assertFalse(logs)
-        self.assertEqual(self._names("in"), ["feed.csv.tmp"])
-
-    def test_unmatched_name_is_left_alone(self):
         self._put("notes.txt")
-        logs = self.pickup._scan()
-        self.assertFalse(logs)
-        self.assertEqual(self._names("in"), ["notes.txt"])
+        self.assertFalse(self.pickup._scan())
+        self.assertEqual(self._names("in"), ["feed.csv.tmp", "notes.txt"])
 
     def test_file_imported_in_full_is_not_taken_again(self):
         self._put("feed.csv")
@@ -229,12 +221,6 @@ class TestDataImportPickup(TransactionCase):
         self.assertEqual(self._names("error"), ["feed.csv"])
         with self.fs.open("error/feed.csv", "rb") as fh:
             self.assertEqual(fh.read(), b"key,qty\r\nD-2,3\r\n")
-
-    def test_no_error_file_when_everything_imports(self):
-        self._put("feed.csv")
-        with patch(f"{LOG_MODEL}._import_unit", return_value=[]):
-            self.pickup._scan()
-        self.assertEqual(self._names("error"), [])
 
     def _without_processing_path(self):
         # A storage offering no directory to hold the file in.
@@ -335,17 +321,7 @@ class TestDataImportPickup(TransactionCase):
 
     @mute_logger("odoo.addons.data_import_queue_fs.models.data_import_pickup")
     def test_one_broken_pickup_does_not_stop_the_others(self):
-        # A backend that cannot be reached: no host for the sftp protocol.
-        broken_backend = self.env["fs.storage"].create(
-            {"name": "Broken", "code": "broken_test", "protocol": "sftp"}
-        )
-        broken = self.env["data.import.pickup"].create(
-            {
-                "name": "Broken Feed",
-                "backend_id": broken_backend.id,
-                "profile_id": self.profile.id,
-            }
-        )
+        broken = self._broken_pickup()
         self._put("feed.csv")
         with patch(f"{LOG_MODEL}._import_unit", return_value=[]):
             logs = (broken | self.pickup)._scan()
@@ -397,20 +373,3 @@ class TestDataImportPickup(TransactionCase):
         self.assertFalse(self.pickup.scan_error)
         self.assertFalse(self.pickup.scan_failed_since)
         self.assertIn("scanned again", self.pickup.message_ids[:1].body)
-
-    @mute_logger("odoo.sql_db")
-    def test_scan_lock_is_released_after_a_database_error(self):
-        def failing_scan(pickups):
-            pickups.env.cr.execute("SELECT 1 / 0")
-
-        with (
-            self.assertRaises(psycopg2.errors.DivisionByZero),
-            self.env.cr.savepoint(),
-            patch(f"{PICKUP_MODEL}._scan", failing_scan),
-        ):
-            self.env["data.import.pickup"]._cron_scan()
-        self.env.cr.execute(
-            "SELECT count(*) FROM pg_locks WHERE locktype = 'advisory' AND objid = %s",
-            (SCAN_LOCK_KEY,),
-        )
-        self.assertEqual(self.env.cr.fetchone()[0], 0)
