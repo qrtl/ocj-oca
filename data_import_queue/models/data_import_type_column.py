@@ -18,7 +18,11 @@ class DataImportTypeColumn(models.Model):
     _order = "sequence, id"
 
     type_id = fields.Many2one(
-        "data.import.type", required=True, index=True, ondelete="cascade"
+        "data.import.type",
+        string="Import Type",
+        required=True,
+        index=True,
+        ondelete="cascade",
     )
     sequence = fields.Integer(default=10)
     name = fields.Char(

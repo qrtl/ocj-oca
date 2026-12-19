@@ -417,6 +417,7 @@ msgstr "インポートログ"
 
 #. module: data_import_queue
 #: model:ir.model.fields,field_description:data_import_queue.field_data_import_log__type_id
+#: model:ir.model.fields,field_description:data_import_queue.field_data_import_type_column__type_id
 #: model:ir.model.fields,field_description:data_import_queue.field_data_import_upload__type_id
 #: model_terms:ir.ui.view,arch_db:data_import_queue.data_import_log_view_search
 msgid "Import Type"
@@ -774,7 +775,6 @@ msgid "The openpyxl library is required."
 msgstr "openpyxl ライブラリが必要です。"
 
 #. module: data_import_queue
-#: model:ir.model.fields,field_description:data_import_queue.field_data_import_type_column__type_id
 #: model:ir.model.fields,field_description:data_import_queue.field_data_import_type_column__value_type
 msgid "Type"
 msgstr "型"
