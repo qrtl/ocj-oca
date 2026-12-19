@@ -375,30 +375,34 @@ ul.auto-toc {
 !! source digest: sha256:1ff433ad33880f5282e31e33fde0dd904ec5df8a9ec2f200de11e44aa3782c37
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!! -->
 <p><a class="reference external image-reference" href="https://odoo-community.org/page/development-status"><img alt="Beta" src="https://img.shields.io/badge/maturity-Beta-yellow.png" /></a> <a class="reference external image-reference" href="http://www.gnu.org/licenses/lgpl-3.0-standalone.html"><img alt="License: LGPL-3" src="https://img.shields.io/badge/license-LGPL--3-blue.png" /></a> <a class="reference external image-reference" href="https://github.com/OCA/server-tools/tree/19.0/data_import_log"><img alt="OCA/server-tools" src="https://img.shields.io/badge/github-OCA%2Fserver--tools-lightgray.png?logo=github" /></a> <a class="reference external image-reference" href="https://translation.odoo-community.org/projects/server-tools-19-0/server-tools-19-0-data_import_log"><img alt="Translate me on Weblate" src="https://img.shields.io/badge/weblate-Translate%20me-F47D42.png" /></a> <a class="reference external image-reference" href="https://runboat.odoo-community.org/builds?repo=OCA/server-tools&amp;target_branch=19.0"><img alt="Try me on Runboat" src="https://img.shields.io/badge/runboat-Try%20me-875A7B.png" /></a></p>
-<p>This module provides the log models for data imports that run
-unattended, as a scheduled feed of files rather than a user driving a
-wizard:</p>
+<p>This module imports files in the background and keeps a log of each,
+whether the file arrives unattended, as a scheduled feed, or is uploaded
+by a user:</p>
 <ul class="simple">
+<li><tt class="docutils literal">data.import.type</tt>, what a kind of file is: its format, its
+character encoding, the layout of its columns, which rows belong
+together, and the import that is run on them.</li>
 <li><tt class="docutils literal">data.import.log</tt>, one record per imported file, carrying the file
-itself, the hash of its content, its format, its character encoding
-and the type of import it is.</li>
+itself, the hash of its content and its import type.</li>
 <li><tt class="docutils literal">data.import.unit</tt>, one record per unit of a file, carrying its rows
 and what became of it: pending, imported, rejected or failed.</li>
 <li><tt class="docutils literal">data.import.error</tt>, the errors a unit was rejected or failed for.</li>
 </ul>
 <p>A file is imported as one job per unit, so that a unit is a transaction:
 a rejected unit is isolated instead of costing the rest of the file. A
-unit is a row by default, or whatever the consuming module groups
-together where the interface is atomic over a document. Each job records
-the outcome on its unit, and a scheduled check closes the file once none
-of its units is pending, including when a job crashed, or was cancelled
-and would never have run.</p>
+unit is a row by default, or the rows sharing a value in the unit column
+of the import type, where the interface is atomic over a document. Each
+job records the outcome on its unit, and a scheduled check closes the
+file once none of its units is pending, including when a job crashed, or
+was cancelled and would never have run.</p>
 <p>A unit that was rejected or failed can be retried from its record once
 its file is closed, for example after the master data it was rejected
 for is corrected.</p>
 <p>Files are read and written in CSV and in Excel, by column position where
 the interface defines its layout that way, so that the units that were
 rejected can be reported back in the format they arrived in.</p>
+<p>A user of the Data Import Log group imports a file by hand from Data
+Import &gt; Import a File, choosing its import type.</p>
 <p>It is not useful by itself, and is expected to be used as a dependency
 of modules that implement a specific import.</p>
 <p><strong>Table of contents</strong></p>
@@ -416,38 +420,36 @@ of modules that implement a specific import.</p>
 </div>
 <div class="section" id="usage">
 <h2><a class="toc-backref" href="#toc-entry-1">Usage</a></h2>
-<p>A module implementing an import adds its type, creates a log for the
-file it took in, and implements what importing one unit of that type
-means.</p>
-<p>Add the type to <tt class="docutils literal">import_type</tt> of <tt class="docutils literal">data.import.log</tt>:</p>
+<p>A module implementing an import adds its code to the import types, and
+implements what importing one unit means.</p>
+<p>Add the code to <tt class="docutils literal">code</tt> of <tt class="docutils literal">data.import.type</tt>:</p>
 <pre class="literal-block">
-import_type = fields.Selection(selection_add=[(&quot;my_feed&quot;, &quot;My Feed&quot;)])
+code = fields.Selection(selection_add=[(&quot;my_feed&quot;, &quot;My Feed&quot;)])
 </pre>
-<p>Create the log with the file attached, the hash of its content and its
-type:</p>
+<p>Create an import type under Data Import &gt; Data Import Settings &gt; Data
+Import Types, or ship one as data, with that code, the format and
+encoding of its files, the names of their columns where they are read by
+position, and the unit column where rows have to be imported together.</p>
+<p>Users then import a file from Data Import &gt; Import a File. To take a
+file in from code, hand its name and content to the import type:</p>
 <pre class="literal-block">
-log = env[&quot;data.import.log&quot;].create({
-    &quot;attachment_id&quot;: attachment.id,
-    &quot;content_hash&quot;: env[&quot;data.import.log&quot;]._content_hash(content),
-    &quot;file_format&quot;: &quot;csv&quot;,
-    &quot;encoding&quot;: &quot;cp932&quot;,
-    &quot;import_type&quot;: &quot;my_feed&quot;,
-})
+log = import_type._take_in(&quot;feed.csv&quot;, content)
 </pre>
-<p>The same content may be logged more than once, as a sender may resend a
-file to correct some of its units. Recognizing a unit that was already
-imported is up to the module implementing the import; the hash is there
-to help it.</p>
+<p>It returns no log when the same file of that type was imported in full
+already. Until then the same content may be logged more than once, as a
+sender may resend a file to correct some of its units. Recognizing a
+unit that was already imported is up to the module implementing the
+import; the hash is there to help it.</p>
 <p>Schedule the parsing of the file:</p>
 <pre class="literal-block">
 log._enqueue_parse()
 </pre>
 <p>The file is read in the same way whichever format it is in and split
 into units by <tt class="docutils literal">_group_rows</tt>. Each unit is recorded with its rows, and
-one job is scheduled per unit. Every row is a unit by default; override
-<tt class="docutils literal">_group_rows</tt> to return <tt class="docutils literal">{key: rows}</tt> when rows have to be imported
-together.</p>
-<p>Implement <tt class="docutils literal">_import_unit_&lt;import type&gt;</tt> on <tt class="docutils literal">data.import.log</tt>, here
+one job is scheduled per unit. Every row is a unit, or the rows sharing
+a value in the unit column of the import type; override <tt class="docutils literal">_group_rows</tt>
+to return <tt class="docutils literal">{key: rows}</tt> when they have to be grouped another way.</p>
+<p>Implement <tt class="docutils literal">_import_unit_&lt;code&gt;</tt> on <tt class="docutils literal">data.import.log</tt>, here
 <tt class="docutils literal">_import_unit_my_feed(unit_key, rows)</tt>. It is called once per unit, in
 its own job and its own transaction:</p>
 <ul class="simple">

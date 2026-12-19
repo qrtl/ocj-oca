@@ -155,21 +155,17 @@ class TestDataImportJob(DataImportCase):
         self._close()
         self.assertEqual(log.state, "done")
 
-    def test_parse_file_groups_rows(self):
-        log = self._create_log(content=b"key,qty\nD-1,2\nD-1,3\nD-2,4\n")
-
-        def group(self, fieldnames, rows):
-            units = {}
-            for row in rows:
-                units.setdefault(row["key"], []).append(row)
-            return units
-
-        with (
-            patch(f"{MODEL}._group_rows", group),
-            patch(f"{MODEL}._import_unit", return_value=[]),
-        ):
+    def test_parse_file_groups_rows_by_the_unit_column(self):
+        # The second row has no key: it is a unit of its own, not a member of
+        # an unnamed one.
+        import_type = self.env["data.import.type"].create(
+            {"name": "Feed", "unit_column": "key"}
+        )
+        log = import_type._take_in("feed.csv", b"key,qty\nD-1,2\n,5\nD-1,3\nD-2,4\n")
+        with patch(f"{MODEL}._import_unit", return_value=[]):
             log._parse_file()
-        self.assertEqual(log.unit_ids.mapped("key"), ["D-1", "D-2"])
+        self.assertEqual(log.unit_ids.mapped("key"), ["D-1", "?2", "D-2"])
+        self.assertEqual(len(log.unit_ids[0].rows), 2)
 
     def test_empty_file_is_done_not_error(self):
         log = self._create_log(content=b"a,b\n")

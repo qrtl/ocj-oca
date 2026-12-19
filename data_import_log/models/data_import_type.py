@@ -1,0 +1,79 @@
+# Copyright 2026 Quartile (https://www.quartile.co)
+# License LGPL-3.0 or later (https://www.gnu.org/licenses/lgpl).
+
+import base64
+
+from odoo import fields, models
+
+
+class DataImportType(models.Model):
+    _name = "data.import.type"
+    _description = "Data Import Type"
+    _order = "name"
+
+    name = fields.Char(required=True, translate=True)
+    active = fields.Boolean(default=True)
+    code = fields.Selection(
+        [],
+        string="Import",
+        help="What is done with the units of a file of this type. The modules "
+        "that know the data add their imports.",
+    )
+    file_format = fields.Selection(
+        [("csv", "CSV"), ("xlsx", "Excel")], required=True, default="csv"
+    )
+    encoding = fields.Char(
+        default="utf-8",
+        help="Character encoding of the files. Ignored for Excel files.",
+    )
+    has_header = fields.Boolean(
+        default=True,
+        help="Whether the first row of a file holds the column names.",
+    )
+    column_names = fields.Text(
+        help="Names to give the columns, one per line, in the order they appear "
+        "in a file. Leave empty to take them from the header row. Set them "
+        "when the interface defines its columns by position.",
+    )
+    unit_column = fields.Char(
+        help="Column whose value tells which rows are imported together, such "
+        "as a document number: rows sharing it are imported all or not at "
+        "all. Leave empty to import every row on its own.",
+    )
+    log_ids = fields.One2many("data.import.log", "type_id", string="Import Logs")
+
+    def _take_in(self, name, content, **values):
+        """Return the log created for a file of this type.
+
+        Empty when the same file was imported in full already: a sender
+        resends a whole file to correct a unit of it, so an identical file is
+        only refused once nothing of it is left to import.
+        """
+        self.ensure_one()
+        log_model = self.env["data.import.log"]
+        content_hash = log_model._content_hash(content)
+        if log_model.search_count(
+            [
+                ("type_id", "=", self.id),
+                ("file_name", "=", name),
+                ("content_hash", "=", content_hash),
+                ("state", "=", "done"),
+            ],
+            limit=1,
+        ):
+            return log_model
+        attachment = self.env["ir.attachment"].create(
+            {"name": name, "datas": base64.b64encode(content)}
+        )
+        return log_model.create(
+            {
+                "type_id": self.id,
+                "attachment_id": attachment.id,
+                "content_hash": content_hash,
+                "file_format": self.file_format,
+                "encoding": self.encoding,
+                "column_names": self.column_names,
+                "has_header": self.has_header,
+                **values,
+            }
+        )

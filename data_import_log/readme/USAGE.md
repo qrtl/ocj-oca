@@ -1,22 +1,23 @@
-A module implementing an import adds its type, creates a log for the file it
-took in, and implements what importing one unit of that type means.
+A module implementing an import adds its code to the import types, and
+implements what importing one unit means.
 
-Add the type to `import_type` of `data.import.log`:
+Add the code to `code` of `data.import.type`:
 
-    import_type = fields.Selection(selection_add=[("my_feed", "My Feed")])
+    code = fields.Selection(selection_add=[("my_feed", "My Feed")])
 
-Create the log with the file attached, the hash of its content and its type:
+Create an import type under Data Import > Data Import Settings > Data Import
+Types, or ship one as data, with that code, the format and encoding of its
+files, the names of their columns where they are read by position, and the
+unit column where rows have to be imported together.
 
-    log = env["data.import.log"].create({
-        "attachment_id": attachment.id,
-        "content_hash": env["data.import.log"]._content_hash(content),
-        "file_format": "csv",
-        "encoding": "cp932",
-        "import_type": "my_feed",
-    })
+Users then import a file from Data Import > Import a File. To take a file in
+from code, hand its name and content to the import type:
 
-The same content may be logged more than once, as a sender may resend a file to
-correct some of its units. Recognizing a unit that was already imported is up
+    log = import_type._take_in("feed.csv", content)
+
+It returns no log when the same file of that type was imported in full
+already. Until then the same content may be logged more than once, as a sender
+may resend a file to correct some of its units. Recognizing a unit that was already imported is up
 to the module implementing the import; the hash is there to help it.
 
 Schedule the parsing of the file:
@@ -25,10 +26,11 @@ Schedule the parsing of the file:
 
 The file is read in the same way whichever format it is in and split into
 units by `_group_rows`. Each unit is recorded with its rows, and one job is
-scheduled per unit. Every row is a unit by default; override `_group_rows` to
-return `{key: rows}` when rows have to be imported together.
+scheduled per unit. Every row is a unit, or the rows sharing a value in the
+unit column of the import type; override `_group_rows` to return
+`{key: rows}` when they have to be grouped another way.
 
-Implement `_import_unit_<import type>` on `data.import.log`, here
+Implement `_import_unit_<code>` on `data.import.log`, here
 `_import_unit_my_feed(unit_key, rows)`. It is called once per unit, in its own
 job and its own transaction:
 

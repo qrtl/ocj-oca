@@ -5,3 +5,6 @@ access_data_import_error_user,data.import.error.user,model_data_import_error,gro
 access_data_import_error_system,data.import.error.system,model_data_import_error,base.group_system,1,1,1,1
 access_data_import_unit_user,data.import.unit.user,model_data_import_unit,group_data_import_log,1,0,1,0
 access_data_import_unit_system,data.import.unit.system,model_data_import_unit,base.group_system,1,1,1,1
+access_data_import_type_user,data.import.type.user,model_data_import_type,base.group_user,1,0,0,0
+access_data_import_type_system,data.import.type.system,model_data_import_type,base.group_system,1,1,1,1
+access_data_import_upload_user,data.import.upload.user,model_data_import_upload,group_data_import_log,1,1,1,1

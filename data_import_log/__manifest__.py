@@ -2,7 +2,7 @@
 # License LGPL-3.0 or later (https://www.gnu.org/licenses/lgpl).
 {
     "name": "Data Import Log",
-    "summary": "Log models for unattended data imports, with per-record errors",
+    "summary": "Import files in the background, with a log and errors per unit",
     "version": "19.0.2.0.0",
     "category": "Tools",
     "author": "Quartile, Odoo Community Association (OCA)",
@@ -16,6 +16,8 @@
         "security/ir.model.access.csv",
         "views/data_import_unit_views.xml",
         "views/data_import_log_views.xml",
+        "views/data_import_type_views.xml",
+        "wizards/data_import_upload_views.xml",
         "data/ir_cron.xml",
     ],
     "installable": True,

@@ -23,6 +23,12 @@ msgstr "%(file)s の %(total)s ユニットのうち %(failed)s ユニットを�
 
 #. module: data_import_log
 #. odoo-python
+#: code:addons/data_import_log/wizards/data_import_upload.py:0
+msgid "%(file)s was imported in full already."
+msgstr "%(file)s はすでにすべてインポート済みです。"
+
+#. module: data_import_log
+#. odoo-python
 #: code:addons/data_import_log/models/data_import_unit.py:0
 msgid "A job of this unit is already waiting to run."
 msgstr "このユニットのジョブがすでに実行待ちです。"
@@ -31,6 +37,11 @@ msgstr "このユニットのジョブがすでに実行待ちです。"
 #: model:ir.model.fields,field_description:data_import_log.field_data_import_log__message_needaction
 msgid "Action Needed"
 msgstr "要アクション"
+
+#. module: data_import_log
+#: model:ir.model.fields,field_description:data_import_log.field_data_import_type__active
+msgid "Active"
+msgstr "有効"
 
 #. module: data_import_log
 #: model:ir.model.fields,field_description:data_import_log.field_data_import_log__activity_ids
@@ -53,14 +64,30 @@ msgid "Activity Type Icon"
 msgstr "活動タイプアイコン"
 
 #. module: data_import_log
+#: model_terms:ir.ui.view,arch_db:data_import_log.data_import_type_view_form
+msgid "Archived"
+msgstr "アーカイブ済"
+
+#. module: data_import_log
 #: model:ir.model.fields,field_description:data_import_log.field_data_import_log__message_attachment_count
 msgid "Attachment Count"
 msgstr "添付数"
 
 #. module: data_import_log
 #: model:ir.model.fields.selection,name:data_import_log.selection__data_import_log__file_format__csv
+#: model:ir.model.fields.selection,name:data_import_log.selection__data_import_type__file_format__csv
 msgid "CSV"
 msgstr "CSV"
+
+#. module: data_import_log
+#: model_terms:ir.ui.view,arch_db:data_import_log.data_import_upload_view_form
+msgid "Cancel"
+msgstr "キャンセル"
+
+#. module: data_import_log
+#: model:ir.model.fields,help:data_import_log.field_data_import_type__encoding
+msgid "Character encoding of the files. Ignored for Excel files."
+msgstr "ファイルの文字コード。Excelファイルでは無視されます。"
 
 #. module: data_import_log
 #: model:ir.model.fields,help:data_import_log.field_data_import_log__encoding
@@ -69,8 +96,18 @@ msgstr "元ファイルの文字コード。Excelファイルでは無視され�
 
 #. module: data_import_log
 #: model:ir.model.fields,field_description:data_import_log.field_data_import_log__column_names
+#: model:ir.model.fields,field_description:data_import_log.field_data_import_type__column_names
 msgid "Column Names"
 msgstr "列名"
+
+#. module: data_import_log
+#: model:ir.model.fields,help:data_import_log.field_data_import_type__unit_column
+msgid ""
+"Column whose value tells which rows are imported together, such as a "
+"document number: rows sharing it are imported all or not at all. Leave empty"
+" to import every row on its own."
+msgstr ""
+"まとめてインポートする行を示す列（伝票番号など）。同じ値の行は、すべてインポートされるか、まったくインポートされないかのどちらかになります。空の場合は1行ずつインポートします。"
 
 #. module: data_import_log
 #: model:ir.model.fields,field_description:data_import_log.field_data_import_log__company_id
@@ -85,14 +122,18 @@ msgstr "内容ハッシュ"
 #. module: data_import_log
 #: model:ir.model.fields,field_description:data_import_log.field_data_import_error__create_uid
 #: model:ir.model.fields,field_description:data_import_log.field_data_import_log__create_uid
+#: model:ir.model.fields,field_description:data_import_log.field_data_import_type__create_uid
 #: model:ir.model.fields,field_description:data_import_log.field_data_import_unit__create_uid
+#: model:ir.model.fields,field_description:data_import_log.field_data_import_upload__create_uid
 msgid "Created by"
 msgstr "作成者"
 
 #. module: data_import_log
 #: model:ir.model.fields,field_description:data_import_log.field_data_import_error__create_date
 #: model:ir.model.fields,field_description:data_import_log.field_data_import_log__create_date
+#: model:ir.model.fields,field_description:data_import_log.field_data_import_type__create_date
 #: model:ir.model.fields,field_description:data_import_log.field_data_import_unit__create_date
+#: model:ir.model.fields,field_description:data_import_log.field_data_import_upload__create_date
 msgid "Created on"
 msgstr "作成日"
 
@@ -131,6 +172,18 @@ msgid "Data Import Settings"
 msgstr "データインポート設定"
 
 #. module: data_import_log
+#: model:ir.model,name:data_import_log.model_data_import_type
+#: model_terms:ir.ui.view,arch_db:data_import_log.data_import_type_view_form
+msgid "Data Import Type"
+msgstr "データインポート種別"
+
+#. module: data_import_log
+#: model:ir.actions.act_window,name:data_import_log.data_import_type_action
+#: model:ir.ui.menu,name:data_import_log.menu_data_import_type
+msgid "Data Import Types"
+msgstr "データインポート種別"
+
+#. module: data_import_log
 #: model:ir.model,name:data_import_log.model_data_import_unit
 #: model:ir.model.fields,field_description:data_import_log.field_queue_job__data_import_unit_id
 msgid "Data Import Unit"
@@ -139,7 +192,9 @@ msgstr "データインポートユニット"
 #. module: data_import_log
 #: model:ir.model.fields,field_description:data_import_log.field_data_import_error__display_name
 #: model:ir.model.fields,field_description:data_import_log.field_data_import_log__display_name
+#: model:ir.model.fields,field_description:data_import_log.field_data_import_type__display_name
 #: model:ir.model.fields,field_description:data_import_log.field_data_import_unit__display_name
+#: model:ir.model.fields,field_description:data_import_log.field_data_import_upload__display_name
 #: model:ir.model.fields,field_description:data_import_log.field_queue_job__display_name
 msgid "Display Name"
 msgstr "表示名"
@@ -151,6 +206,7 @@ msgstr "完了"
 
 #. module: data_import_log
 #: model:ir.model.fields,field_description:data_import_log.field_data_import_log__encoding
+#: model:ir.model.fields,field_description:data_import_log.field_data_import_type__encoding
 msgid "Encoding"
 msgstr "文字コード"
 
@@ -172,6 +228,7 @@ msgstr "エラー"
 
 #. module: data_import_log
 #: model:ir.model.fields.selection,name:data_import_log.selection__data_import_log__file_format__xlsx
+#: model:ir.model.fields.selection,name:data_import_log.selection__data_import_type__file_format__xlsx
 msgid "Excel"
 msgstr "Excel"
 
@@ -187,6 +244,8 @@ msgstr "項目名"
 
 #. module: data_import_log
 #: model:ir.model.fields,field_description:data_import_log.field_data_import_log__attachment_id
+#: model:ir.model.fields,field_description:data_import_log.field_data_import_upload__file
+#: model_terms:ir.ui.view,arch_db:data_import_log.data_import_type_view_form
 msgid "File"
 msgstr "ファイル"
 
@@ -203,8 +262,14 @@ msgstr "ファイル内容"
 
 #. module: data_import_log
 #: model:ir.model.fields,field_description:data_import_log.field_data_import_log__file_format
+#: model:ir.model.fields,field_description:data_import_log.field_data_import_type__file_format
 msgid "File Format"
 msgstr "ファイル形式"
+
+#. module: data_import_log
+#: model:ir.model.fields,field_description:data_import_log.field_data_import_upload__file_name
+msgid "File Name"
+msgstr "ファイル名"
 
 #. module: data_import_log
 #: model:ir.model.fields,field_description:data_import_log.field_data_import_log__date_done
@@ -228,6 +293,7 @@ msgstr "Font awesomeのアイコン 例. fa-tasks"
 
 #. module: data_import_log
 #: model:ir.model.fields,field_description:data_import_log.field_data_import_log__has_header
+#: model:ir.model.fields,field_description:data_import_log.field_data_import_type__has_header
 msgid "Has Header"
 msgstr "ヘッダあり"
 
@@ -239,7 +305,9 @@ msgstr "メッセージあり"
 #. module: data_import_log
 #: model:ir.model.fields,field_description:data_import_log.field_data_import_error__id
 #: model:ir.model.fields,field_description:data_import_log.field_data_import_log__id
+#: model:ir.model.fields,field_description:data_import_log.field_data_import_type__id
 #: model:ir.model.fields,field_description:data_import_log.field_data_import_unit__id
+#: model:ir.model.fields,field_description:data_import_log.field_data_import_upload__id
 #: model:ir.model.fields,field_description:data_import_log.field_queue_job__id
 msgid "ID"
 msgstr "ID"
@@ -265,6 +333,13 @@ msgid "If checked, some messages have a delivery error."
 msgstr "有効にすると、一部のメッセージに配信エラーが発生します。"
 
 #. module: data_import_log
+#: model:ir.model.fields,field_description:data_import_log.field_data_import_type__code
+#: model_terms:ir.ui.view,arch_db:data_import_log.data_import_type_view_form
+#: model_terms:ir.ui.view,arch_db:data_import_log.data_import_upload_view_form
+msgid "Import"
+msgstr "インポート"
+
+#. module: data_import_log
 #. odoo-python
 #: code:addons/data_import_log/models/data_import_unit.py:0
 msgid "Import %(file)s: %(unit)s"
@@ -276,7 +351,13 @@ msgid "Import Log"
 msgstr "インポートログ"
 
 #. module: data_import_log
-#: model:ir.model.fields,field_description:data_import_log.field_data_import_log__import_type
+#: model:ir.model.fields,field_description:data_import_log.field_data_import_type__log_ids
+msgid "Import Logs"
+msgstr "インポートログ"
+
+#. module: data_import_log
+#: model:ir.model.fields,field_description:data_import_log.field_data_import_log__type_id
+#: model:ir.model.fields,field_description:data_import_log.field_data_import_upload__type_id
 #: model_terms:ir.ui.view,arch_db:data_import_log.data_import_log_view_search
 msgid "Import Type"
 msgstr "インポート種別"
@@ -285,6 +366,14 @@ msgstr "インポート種別"
 #: model_terms:ir.ui.view,arch_db:data_import_log.data_import_unit_view_form
 msgid "Import Unit"
 msgstr "インポートユニット"
+
+#. module: data_import_log
+#: model:ir.actions.act_window,name:data_import_log.data_import_upload_action
+#: model:ir.model,name:data_import_log.model_data_import_upload
+#: model:ir.ui.menu,name:data_import_log.menu_data_import_upload
+#: model_terms:ir.ui.view,arch_db:data_import_log.data_import_upload_view_form
+msgid "Import a File"
+msgstr "ファイルをインポート"
 
 #. module: data_import_log
 #. odoo-python
@@ -318,14 +407,18 @@ msgstr "キー"
 #. module: data_import_log
 #: model:ir.model.fields,field_description:data_import_log.field_data_import_error__write_uid
 #: model:ir.model.fields,field_description:data_import_log.field_data_import_log__write_uid
+#: model:ir.model.fields,field_description:data_import_log.field_data_import_type__write_uid
 #: model:ir.model.fields,field_description:data_import_log.field_data_import_unit__write_uid
+#: model:ir.model.fields,field_description:data_import_log.field_data_import_upload__write_uid
 msgid "Last Updated by"
 msgstr "最終更新者"
 
 #. module: data_import_log
 #: model:ir.model.fields,field_description:data_import_log.field_data_import_error__write_date
 #: model:ir.model.fields,field_description:data_import_log.field_data_import_log__write_date
+#: model:ir.model.fields,field_description:data_import_log.field_data_import_type__write_date
 #: model:ir.model.fields,field_description:data_import_log.field_data_import_unit__write_date
+#: model:ir.model.fields,field_description:data_import_log.field_data_import_upload__write_date
 msgid "Last Updated on"
 msgstr "最終更新日"
 
@@ -367,8 +460,19 @@ msgstr "活動期限"
 
 #. module: data_import_log
 #: model:ir.model.fields,field_description:data_import_log.field_data_import_log__file_name
+#: model:ir.model.fields,field_description:data_import_log.field_data_import_type__name
+#: model_terms:ir.ui.view,arch_db:data_import_log.data_import_type_view_form
 msgid "Name"
 msgstr "名称"
+
+#. module: data_import_log
+#: model:ir.model.fields,help:data_import_log.field_data_import_type__column_names
+msgid ""
+"Names to give the columns, one per line, in the order they appear in a file."
+" Leave empty to take them from the header row. Set them when the interface "
+"defines its columns by position."
+msgstr ""
+"列に付ける名前。ファイル内の並び順に1行に1つずつ指定します。空の場合はヘッダー行から取得します。インターフェースが列を位置で定義している場合に設定してください。"
 
 #. module: data_import_log
 #: model:ir.model.fields,help:data_import_log.field_data_import_log__column_names
@@ -585,6 +689,11 @@ msgid "Unit"
 msgstr "ユニット"
 
 #. module: data_import_log
+#: model:ir.model.fields,field_description:data_import_log.field_data_import_type__unit_column
+msgid "Unit Column"
+msgstr "ユニット列"
+
+#. module: data_import_log
 #: model:ir.model.fields,field_description:data_import_log.field_data_import_log__unit_ids
 msgid "Unit Details"
 msgstr "ユニット明細"
@@ -615,11 +724,23 @@ msgid "Wait for the import of the file to finish."
 msgstr "ファイルのインポートが完了するまでお待ちください。"
 
 #. module: data_import_log
-#: model:ir.model.fields,help:data_import_log.field_data_import_log__import_type
+#: model:ir.model.fields,help:data_import_log.field_data_import_type__code
 msgid ""
-"What the file carries, which decides how its units are imported. The modules"
-" that know the data add their types."
-msgstr "ファイルの内容の種別。ユニットのインポート方法はこれで決まります。種別は、データを扱う各モジュールが追加します。"
+"What is done with the units of a file of this type. The modules that know "
+"the data add their imports."
+msgstr "この種別のファイルのユニットに対して行う処理。データを扱うモジュールがインポート処理を追加します。"
+
+#. module: data_import_log
+#: model:ir.model.fields,help:data_import_log.field_data_import_log__type_id
+msgid ""
+"What the file carries, which decides how it is read and how its units are "
+"imported."
+msgstr "ファイルの内容。読み込み方法とユニットのインポート方法を決めます。"
+
+#. module: data_import_log
+#: model:ir.model.fields,help:data_import_log.field_data_import_type__has_header
+msgid "Whether the first row of a file holds the column names."
+msgstr "ファイルの1行目が列名かどうか。"
 
 #. module: data_import_log
 #: model:ir.model.fields,help:data_import_log.field_data_import_log__has_header

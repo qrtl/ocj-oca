@@ -64,12 +64,14 @@ class DataImportLog(models.Model):
         default=True,
         help="Whether the first row of the file holds the column names.",
     )
-    import_type = fields.Selection(
-        [],
+    type_id = fields.Many2one(
+        "data.import.type",
+        string="Import Type",
         readonly=True,
         index=True,
-        help="What the file carries, which decides how its units are imported. "
-        "The modules that know the data add their types.",
+        ondelete="restrict",
+        help="What the file carries, which decides how it is read and how its "
+        "units are imported.",
     )
     state = fields.Selection(
         [
@@ -225,10 +227,19 @@ class DataImportLog(models.Model):
     def _group_rows(self, fieldnames, rows):
         """Return the units of the file as ``{key: rows}``.
 
-        A unit is what the import is atomic over. Every row is one by default;
-        override to group rows that have to be imported together.
+        A unit is what the import is atomic over: the rows sharing a value in
+        the unit column of the import type, and every row where it has none.
+        Override to group rows another way.
         """
-        return {str(index): [row] for index, row in enumerate(rows, start=1)}
+        column = self.type_id.unit_column
+        if not column:
+            return {str(index): [row] for index, row in enumerate(rows, start=1)}
+        units = {}
+        for index, row in enumerate(rows, start=1):
+            # A row without the value cannot be attached to a unit, so it is
+            # one of its own.
+            units.setdefault(row.get(column) or f"?{index}", []).append(row)
+        return units
 
     def _parse_file(self):
         """Read the file, split it into units, and schedule them."""
@@ -276,17 +287,16 @@ class DataImportLog(models.Model):
     def _import_unit(self, unit_key, rows):
         """Import one unit of the file, and return the errors it was rejected for.
 
-        Calls ``_import_unit_<import_type>``, to be implemented by the module
-        that adds the type: return an empty list when the unit is imported,
-        values for ``data.import.error`` when it is rejected, and raise
-        ``RetryableJobError`` when the failure is transient.
+        Calls ``_import_unit_<code>`` for the code of the import type, to be
+        implemented by the module that adds the code: return an empty list
+        when the unit is imported, values for ``data.import.error`` when it is
+        rejected, and raise ``RetryableJobError`` when the failure is transient.
         """
         self.ensure_one()
-        handler = getattr(self, f"_import_unit_{self.import_type}", None)
-        if not self.import_type or handler is None:
-            raise NotImplementedError(
-                f"No import for type {self.import_type or 'unset'}"
-            )
+        code = self.type_id.code
+        handler = getattr(self, f"_import_unit_{code}", None)
+        if not code or handler is None:
+            raise NotImplementedError(f"No import for {code or 'a file without type'}")
         return handler(unit_key, rows)
 
     def _current_job(self):
