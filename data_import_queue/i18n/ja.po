@@ -17,25 +17,25 @@ msgstr ""
 
 #. module: data_import_queue
 #. odoo-python
-#: code:addons/data_import_log/models/data_import_queue.py:0
+#: code:addons/data_import_queue/models/data_import_log.py:0
 msgid "%(failed)s of %(total)s units of %(file)s could not be imported."
 msgstr "%(file)s の %(total)s ユニットのうち %(failed)s ユニットをインポートできませんでした。"
 
 #. module: data_import_queue
 #. odoo-python
-#: code:addons/data_import_log/wizards/data_import_upload.py:0
+#: code:addons/data_import_queue/wizards/data_import_upload.py:0
 msgid "%(file)s was imported in full already."
 msgstr "%(file)s はすでにすべてインポート済みです。"
 
 #. module: data_import_queue
-#: code:addons/data_import_queue/models/data_import_type.py
+#: code:addons/data_import_queue/models/data_import_type.py:0
 #, python-format
 msgid "%(type)s has no header row, so its column names are required."
 msgstr "%(type)s にはヘッダー行がないため、列名が必須です。"
 
 #. module: data_import_queue
 #. odoo-python
-#: code:addons/data_import_log/models/data_import_unit.py:0
+#: code:addons/data_import_queue/models/data_import_unit.py:0
 msgid "A job of this unit is already waiting to run."
 msgstr "このユニットのジョブがすでに実行待ちです。"
 
@@ -257,7 +257,7 @@ msgstr "ファイル"
 
 #. module: data_import_queue
 #. odoo-python
-#: code:addons/data_import_log/models/data_import_queue.py:0
+#: code:addons/data_import_queue/models/data_import_log.py:0
 msgid "File %(name)s could not be read as %(encoding)s: %(error)s"
 msgstr "ファイル %(name)s を %(encoding)s として読み込めませんでした: %(error)s"
 
@@ -347,7 +347,7 @@ msgstr "インポート"
 
 #. module: data_import_queue
 #. odoo-python
-#: code:addons/data_import_log/models/data_import_unit.py:0
+#: code:addons/data_import_queue/models/data_import_unit.py:0
 msgid "Import %(file)s: %(unit)s"
 msgstr "%(file)s のインポート: %(unit)s"
 
@@ -383,7 +383,7 @@ msgstr "ファイルをインポート"
 
 #. module: data_import_queue
 #. odoo-python
-#: code:addons/data_import_log/models/data_import_queue.py:0
+#: code:addons/data_import_queue/models/data_import_log.py:0
 msgid "Import log %(name)s is in state %(state)s and cannot be parsed."
 msgstr "インポートログ %(name)s はステータスが %(state)s のため、解析できません。"
 
@@ -543,13 +543,13 @@ msgstr "ファイルを分割したユニットの数。ユニットとは、1�
 
 #. module: data_import_queue
 #. odoo-python
-#: code:addons/data_import_log/models/data_import_unit.py:0
+#: code:addons/data_import_queue/models/data_import_unit.py:0
 msgid "Only a rejected or failed unit can be retried."
 msgstr "再試行できるのは、却下または失敗したユニットのみです。"
 
 #. module: data_import_queue
 #. odoo-python
-#: code:addons/data_import_log/models/data_import_queue.py:0
+#: code:addons/data_import_queue/models/data_import_log.py:0
 msgid "Parse %(file)s"
 msgstr "%(file)s の解析"
 
@@ -662,25 +662,25 @@ msgstr ""
 
 #. module: data_import_queue
 #. odoo-python
-#: code:addons/data_import_log/models/data_import_queue.py:0
+#: code:addons/data_import_queue/models/data_import_log.py:0
 msgid "The file was taken in but never parsed."
 msgstr "ファイルは取り込まれましたが、解析されませんでした。"
 
 #. module: data_import_queue
 #. odoo-python
-#: code:addons/data_import_log/models/data_import_queue.py:0
+#: code:addons/data_import_queue/models/data_import_log.py:0
 msgid "The job of this unit was cancelled or is gone."
 msgstr "このユニットのジョブは取消されたか、存在しません。"
 
 #. module: data_import_queue
 #. odoo-python
-#: code:addons/data_import_log/models/data_import_queue.py:0
+#: code:addons/data_import_queue/models/data_import_log.py:0
 msgid "The openpyxl library is required to read %(name)s."
 msgstr "%(name)s を読み込むには openpyxl ライブラリが必要です。"
 
 #. module: data_import_queue
 #. odoo-python
-#: code:addons/data_import_log/models/data_import_queue.py:0
+#: code:addons/data_import_queue/models/data_import_log.py:0
 msgid "The openpyxl library is required."
 msgstr "openpyxl ライブラリが必要です。"
 
@@ -725,7 +725,7 @@ msgstr "読込不可"
 
 #. module: data_import_queue
 #. odoo-python
-#: code:addons/data_import_log/models/data_import_unit.py:0
+#: code:addons/data_import_queue/models/data_import_unit.py:0
 msgid "Wait for the import of the file to finish."
 msgstr "ファイルのインポートが完了するまでお待ちください。"
 
