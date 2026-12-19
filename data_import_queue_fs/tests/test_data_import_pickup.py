@@ -277,6 +277,22 @@ class TestDataImportPickup(TransactionCase):
         self.assertEqual(second.unit_total, 1)
         self.assertEqual(self._names("done"), ["feed.csv"])
 
+    def test_retry_leaves_the_file_of_a_later_import_alone(self):
+        errors = [{"reference": "D-1", "error_message": "no such order"}]
+        self._put("feed.csv")
+        with patch(f"{LOG_MODEL}._import_unit", return_value=errors):
+            first = self.pickup._scan()
+        self.env["data.import.log"]._cron_close_logs()
+        self.assertEqual(first.state, "error")
+        self._put("feed.csv", b"key,qty\nD-9,9\n")
+        with patch(f"{UNIT_MODEL}._enqueue"):
+            second = self.pickup._scan()
+        with patch(f"{LOG_MODEL}._import_unit", return_value=[]):
+            first.unit_ids.action_retry()
+        self.env["data.import.log"]._cron_close_logs()
+        self.assertEqual((first.state, second.state), ("done", "processing"))
+        self.assertEqual(self._names("processing"), ["feed.csv"])
+
     def test_rejected_units_of_a_replaced_file_are_still_written(self):
         self._without_processing_path()
         self._put("feed.csv")

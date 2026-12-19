@@ -51,6 +51,17 @@ class DataImportLog(models.Model):
             # Whatever became of the source since: the units were rejected
             # even if their file is gone or was replaced.
             self._write_rejected_file()
+        if self.search_count(
+            [
+                ("pickup_id", "=", pickup.id),
+                ("file_name", "=", self.file_name),
+                ("state", "in", ["pending", "processing"]),
+            ],
+            limit=1,
+        ):
+            # Closed again after a retry: the file held under this name is the
+            # one a later import is reading.
+            return
         source = pickup._held_path(self.file_name)
         if not fs.exists(source):
             _logger.warning("%s is gone, nothing to move.", source)
