@@ -24,22 +24,42 @@ def migrate(cr, version):
          WHERE type_id IS NULL
         """
     )
-    for pickup_id, name, *layout in cr.fetchall():
+    for (
+        pickup_id,
+        name,
+        file_format,
+        encoding,
+        has_header,
+        names,
+        code,
+    ) in cr.fetchall():
         cr.execute(
             """
             INSERT INTO data_import_type
-                (name, active, file_format, encoding, has_header, column_names,
-                 code, create_uid, write_uid, create_date, write_date)
-            VALUES (jsonb_build_object('en_US', %s), TRUE, %s, %s, %s, %s, %s,
+                (name, active, file_format, encoding, has_header, code,
+                 create_uid, write_uid, create_date, write_date)
+            VALUES (jsonb_build_object('en_US', %s), TRUE, %s, %s, %s, %s,
                     1, 1, now() AT TIME ZONE 'UTC', now() AT TIME ZONE 'UTC')
             RETURNING id
             """,
-            [name, *layout],
+            [name, file_format, encoding, has_header, code],
         )
+        type_id = cr.fetchone()[0]
         cr.execute(
             "UPDATE data_import_pickup SET type_id = %s WHERE id = %s",
-            [cr.fetchone()[0], pickup_id],
+            [type_id, pickup_id],
         )
+        # The base module is upgraded first: its types hold column records.
+        columns = [line.strip() for line in (names or "").splitlines()]
+        for sequence, column in enumerate(filter(None, columns), start=1):
+            cr.execute(
+                """
+                INSERT INTO data_import_type_column
+                    (type_id, sequence, name, value_type, required)
+                VALUES (%s, %s, %s, 'text', FALSE)
+                """,
+                [type_id, sequence * 10, column],
+            )
     cr.execute(
         """
         UPDATE data_import_log log
