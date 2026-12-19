@@ -16,7 +16,7 @@ class TestDataImportUpload(TransactionCase):
     def setUpClass(cls):
         super().setUpClass()
         cls.env = cls.env(context=dict(cls.env.context, queue_job__no_delay=True))
-        cls.type = cls.env["data.import.type"].create(
+        cls.profile = cls.env["data.import.profile"].create(
             {
                 "name": "Feed",
                 "encoding": "cp932",
@@ -36,7 +36,7 @@ class TestDataImportUpload(TransactionCase):
         wizard = self.env["data.import.upload"].with_user(self.user)
         return wizard.create(
             {
-                "type_id": self.type.id,
+                "profile_id": self.profile.id,
                 "file": base64.b64encode(content),
                 "file_name": "feed.csv",
             }
@@ -47,7 +47,7 @@ class TestDataImportUpload(TransactionCase):
         with patch(f"{MODEL}._import_unit", return_value=[]) as import_unit:
             action = self._upload("A,B\nD-1,数量\n".encode("cp932")).action_import()
         log = self.env["data.import.log"].browse(action["res_id"])
-        self.assertEqual(log.type_id, self.type)
+        self.assertEqual(log.profile_id, self.profile)
         self.assertEqual(log.create_uid, self.user)
         self.assertEqual(log.unit_ids.rows, [{"doc": "D-1", "qty": "数量"}])
         import_unit.assert_called_once()

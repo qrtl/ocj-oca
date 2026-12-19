@@ -11,7 +11,9 @@ class DataImportUpload(models.TransientModel):
     _name = "data.import.upload"
     _description = "Import a File"
 
-    type_id = fields.Many2one("data.import.type", string="Import Type", required=True)
+    profile_id = fields.Many2one(
+        "data.import.profile", string="Import Profile", required=True
+    )
     file = fields.Binary(required=True)
     file_name = fields.Char()
 
@@ -20,8 +22,8 @@ class DataImportUpload(models.TransientModel):
         self.ensure_one()
         # Taken in and imported as a file from a scheduled action is: the user
         # creates no log directly, and needs no access to what the file changes.
-        import_type = self.type_id.sudo()
-        log = import_type._take_in(self.file_name, base64.b64decode(self.file))
+        profile = self.profile_id.sudo()
+        log = profile._take_in(self.file_name, base64.b64decode(self.file))
         if not log:
             raise UserError(
                 self.env._(

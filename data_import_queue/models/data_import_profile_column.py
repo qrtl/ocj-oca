@@ -12,14 +12,14 @@ MOMENT = re.compile(
 )
 
 
-class DataImportTypeColumn(models.Model):
-    _name = "data.import.type.column"
-    _description = "Data Import Type Column"
+class DataImportProfileColumn(models.Model):
+    _name = "data.import.profile.column"
+    _description = "Data Import Profile Column"
     _order = "sequence, id"
 
-    type_id = fields.Many2one(
-        "data.import.type",
-        string="Import Type",
+    profile_id = fields.Many2one(
+        "data.import.profile",
+        string="Import Profile",
         required=True,
         index=True,
         ondelete="cascade",

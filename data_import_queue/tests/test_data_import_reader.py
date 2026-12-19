@@ -38,10 +38,10 @@ class TestDataImportReader(DataImportCase):
         return stream.getvalue()
 
     def _typed_log(self, columns=("reference", "quantity"), **vals):
-        import_type = self.env["data.import.type"].create(
+        profile = self.env["data.import.profile"].create(
             {"name": "Feed", "column_ids": self._columns(*columns)}
         )
-        return self._create_log(type_id=import_type.id, **vals)
+        return self._create_log(profile_id=profile.id, **vals)
 
     def test_read_csv_utf8(self):
         log = self._create_log(content=CSV_TEXT.encode("utf-8"))
@@ -98,15 +98,13 @@ class TestDataImportReader(DataImportCase):
 
     def test_type_without_header_needs_its_columns(self):
         # Its first row would be taken for the header, and lost as data.
-        import_type = self.env["data.import.type"].create({"name": "Feed"})
+        profile = self.env["data.import.profile"].create({"name": "Feed"})
         with self.assertRaises(ValidationError):
-            import_type.has_header = False
-        import_type.write(
-            {"has_header": False, "column_ids": self._columns("reference")}
-        )
+            profile.has_header = False
+        profile.write({"has_header": False, "column_ids": self._columns("reference")})
         # Read by header or by position, not some of each.
         with self.assertRaises(ValidationError):
-            import_type.column_ids = self._columns({"name": "qty", "label": "Qty"})
+            profile.column_ids = self._columns({"name": "qty", "label": "Qty"})
 
     def test_columns_found_by_their_header(self):
         columns = (

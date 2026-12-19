@@ -158,22 +158,22 @@ class TestDataImportJob(DataImportCase):
     def test_parse_file_groups_rows_by_the_unit_column(self):
         # The second row has no key: it is a unit of its own, not a member of
         # an unnamed one.
-        import_type = self.env["data.import.type"].create(
+        profile = self.env["data.import.profile"].create(
             {"name": "Feed", "unit_column": "key"}
         )
-        log = import_type._take_in("feed.csv", b"key,qty\nD-1,2\n,5\nD-1,3\nD-2,4\n")
+        log = profile._take_in("feed.csv", b"key,qty\nD-1,2\n,5\nD-1,3\nD-2,4\n")
         with patch(f"{MODEL}._import_unit", return_value=[]):
             log._parse_file()
         self.assertEqual(log.unit_ids.mapped("key"), ["D-1", "?2", "D-2"])
         self.assertEqual(len(log.unit_ids[0].rows), 2)
         # Without the column no row can be grouped, so nothing is imported.
-        log = import_type._take_in("renamed.csv", b"ref,qty\nD-1,2\n")
+        log = profile._take_in("renamed.csv", b"ref,qty\nD-1,2\n")
         with mute_logger("odoo.addons.data_import_queue.models.data_import_log"):
             log._parse_file()
         self.assertEqual((log.state, log.unit_total), ("error", 0))
 
     def test_unit_with_a_value_of_the_wrong_type_is_rejected_unimported(self):
-        import_type = self.env["data.import.type"].create(
+        profile = self.env["data.import.profile"].create(
             {
                 "name": "Feed",
                 "unit_column": "key",
@@ -183,7 +183,7 @@ class TestDataImportJob(DataImportCase):
                 ),
             }
         )
-        log = import_type._take_in("feed.csv", b"key,qty\nD-1,2\nD-2,two\n")
+        log = profile._take_in("feed.csv", b"key,qty\nD-1,2\nD-2,two\n")
         with patch(f"{MODEL}._import_unit", return_value=[]) as import_unit:
             log._parse_file()
         import_unit.assert_called_once_with("D-1", [{"key": "D-1", "qty": 2}])

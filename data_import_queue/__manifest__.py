@@ -3,7 +3,7 @@
 {
     "name": "Data Import Queue",
     "summary": "Import files in the background, with a log and errors per unit",
-    "version": "19.0.2.1.0",
+    "version": "19.0.2.2.0",
     "category": "Tools",
     "author": "Quartile, Odoo Community Association (OCA)",
     "maintainers": ["AungKoKoLin1997"],
@@ -16,7 +16,7 @@
         "security/ir.model.access.csv",
         "views/data_import_unit_views.xml",
         "views/data_import_log_views.xml",
-        "views/data_import_type_views.xml",
+        "views/data_import_profile_views.xml",
         "wizards/data_import_upload_views.xml",
         "data/ir_cron.xml",
     ],

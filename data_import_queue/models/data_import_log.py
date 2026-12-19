@@ -59,9 +59,9 @@ class DataImportLog(models.Model):
         default=True,
         help="Whether the first row of the file holds the column names.",
     )
-    type_id = fields.Many2one(
-        "data.import.type",
-        string="Import Type",
+    profile_id = fields.Many2one(
+        "data.import.profile",
+        string="Import Profile",
         readonly=True,
         index=True,
         ondelete="restrict",
@@ -194,13 +194,13 @@ class DataImportLog(models.Model):
         """Return the file content as ``(fieldnames, rows)``.
 
         Rows are dicts of strings. They are keyed by the columns of the import
-        type: in their order when none has a header, by the header each gives
+        profile: in their order when none has a header, by the header each gives
         otherwise. Without columns, they are keyed by the header row.
         """
         self.ensure_one()
         content = base64.b64decode(self.attachment_id.datas or b"")
         raw_rows = getattr(self, f"_read_rows_{self.file_format}")(content)
-        columns = self.type_id.column_ids
+        columns = self.profile_id.column_ids
         by_label = {column.label: column.name for column in columns if column.label}
         if columns and not by_label:
             fieldnames = columns.mapped("name")
@@ -232,7 +232,7 @@ class DataImportLog(models.Model):
         its row is counted within the rows given.
         """
         self.ensure_one()
-        columns = self.type_id.column_ids
+        columns = self.profile_id.column_ids
         typed_rows, errors = [], []
         # An empty list is stored as no value.
         for index, row in enumerate(rows or [], start=1):
@@ -267,10 +267,10 @@ class DataImportLog(models.Model):
         """Return the units of the file as ``{key: rows}``.
 
         A unit is what the import is atomic over: the rows sharing a value in
-        the unit column of the import type, and every row where it has none.
+        the unit column of the import profile, and every row where it has none.
         Override to group rows another way.
         """
-        column = self.type_id.unit_column
+        column = self.profile_id.unit_column
         if not column:
             return {str(index): [row] for index, row in enumerate(rows, start=1)}
         if rows and column not in fieldnames:
@@ -332,16 +332,18 @@ class DataImportLog(models.Model):
     def _import_unit(self, unit_key, rows):
         """Import one unit of the file, and return the errors it was rejected for.
 
-        Calls ``_import_unit_<code>`` for the code of the import type, to be
+        Calls ``_import_unit_<code>`` for the code of the import profile, to be
         implemented by the module that adds the code: return an empty list
         when the unit is imported, values for ``data.import.error`` when it is
         rejected, and raise ``RetryableJobError`` when the failure is transient.
         """
         self.ensure_one()
-        code = self.type_id.code
+        code = self.profile_id.code
         handler = getattr(self, f"_import_unit_{code}", None)
         if not code or handler is None:
-            raise NotImplementedError(f"No import for {code or 'a file without type'}")
+            raise NotImplementedError(
+                f"No import for {code or 'a file without profile'}"
+            )
         return handler(unit_key, rows)
 
     def _current_job(self):
@@ -424,7 +426,7 @@ class DataImportLog(models.Model):
         """Return the header row of the file the names were read from."""
         labels = {
             column.name: column.label
-            for column in self.type_id.column_ids
+            for column in self.profile_id.column_ids
             if column.label
         }
         return [labels.get(name, name) for name in fieldnames]

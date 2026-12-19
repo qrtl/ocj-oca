@@ -36,11 +36,11 @@ This module imports files in the background and keeps a log of each,
 whether the file arrives unattended, as a scheduled feed, or is uploaded
 by a user:
 
-- ``data.import.type``, what a kind of file is: its format, its
+- ``data.import.profile``, what a kind of file is: its format, its
   character encoding, the layout of its columns, which rows belong
   together, and the import that is run on them.
 - ``data.import.log``, one record per imported file, carrying the file
-  itself, the hash of its content and its import type.
+  itself, the hash of its content and its import profile.
 - ``data.import.unit``, one record per unit of a file, carrying its rows
   and what became of it: pending, imported, rejected or failed.
 - ``data.import.error``, the errors a unit was rejected or failed for.
@@ -48,10 +48,10 @@ by a user:
 A file is imported as one job per unit, so that a unit is a transaction:
 a rejected unit is isolated instead of costing the rest of the file. A
 unit is a row by default, or the rows sharing a value in the unit column
-of the import type, where the interface is atomic over a document. Each
-job records the outcome on its unit, and a scheduled check closes the
-file once none of its units is pending, including when a job crashed, or
-was cancelled and would never have run.
+of the import profile, where the interface is atomic over a document.
+Each job records the outcome on its unit, and a scheduled check closes
+the file once none of its units is pending, including when a job
+crashed, or was cancelled and would never have run.
 
 A unit that was rejected or failed can be retried from its record once
 its file is closed, for example after the master data it was rejected
@@ -62,7 +62,7 @@ the interface defines its layout that way, so that the units that were
 rejected can be reported back in the format they arrived in.
 
 A user of the Import Files group imports a file by hand from Data Import
-> Import a File, choosing its import type.
+> Import a File, choosing its import profile.
 
 It is not useful by itself, and is expected to be used as a dependency
 of modules that implement a specific import.
@@ -75,21 +75,21 @@ of modules that implement a specific import.
 Usage
 =====
 
-A module implementing an import adds its code to the import types, and
-implements what importing one unit means.
+A module implementing an import adds its code to the import profiles,
+and implements what importing one unit means.
 
-Add the code to ``code`` of ``data.import.type``:
+Add the code to ``code`` of ``data.import.profile``:
 
 ::
 
    code = fields.Selection(selection_add=[("my_feed", "My Feed")])
 
-Create an import type under Data Import > Data Import Settings > Data
-Import Types, or ship one as data, with that code, the format and
+Create an import profile under Data Import > Data Import Settings >
+Import Profiles, or ship one as data, with that code, the format and
 encoding of its files, the names of their columns where they are read by
 position, and the unit column where rows have to be imported together.
 
-The columns of an import type name the values of a row, give each its
+The columns of an import profile name the values of a row, give each its
 type (text, integer, decimal, date, date and time) and say whether it is
 required. A unit with a value its column does not allow is rejected
 before its import is called, and the import receives the values
@@ -99,16 +99,16 @@ empty. Columns without a header are read by position; with a header on
 each, they are found by it, and a file that lacks one is refused.
 
 Users then import a file from Data Import > Import a File. To take a
-file in from code, hand its name and content to the import type:
+file in from code, hand its name and content to the import profile:
 
 ::
 
-   log = import_type._take_in("feed.csv", content)
+   log = profile._take_in("feed.csv", content)
 
-It returns no log when the same file of that type was imported in full
-already. Until then the same content may be logged more than once, as a
-sender may resend a file to correct some of its units. Recognizing a
-unit that was already imported is up to the module implementing the
+It returns no log when the same file of that profile was imported in
+full already. Until then the same content may be logged more than once,
+as a sender may resend a file to correct some of its units. Recognizing
+a unit that was already imported is up to the module implementing the
 import; the hash is there to help it.
 
 Schedule the parsing of the file:
@@ -120,8 +120,9 @@ Schedule the parsing of the file:
 The file is read in the same way whichever format it is in and split
 into units by ``_group_rows``. Each unit is recorded with its rows, and
 one job is scheduled per unit. Every row is a unit, or the rows sharing
-a value in the unit column of the import type; override ``_group_rows``
-to return ``{key: rows}`` when they have to be grouped another way.
+a value in the unit column of the import profile; override
+``_group_rows`` to return ``{key: rows}`` when they have to be grouped
+another way.
 
 Implement ``_import_unit_<code>`` on ``data.import.log``, here
 ``_import_unit_my_feed(unit_key, rows)``. It is called once per unit, in
@@ -157,12 +158,12 @@ Two hooks are called when the file is closed:
 Logs and their files are visible to the members of the Data Import Log
 group and to administrators; add the users who follow the imports to
 that group. They create no log directly: a file comes in through an
-import type.
+import profile.
 
 The Import Files group adds the upload of a file. An uploaded file is
 imported with the rights of a scheduled import, not those of the user,
 so give the group only to users who may make every change the import
-types can make.
+profiles can make.
 
 Bug Tracker
 ===========

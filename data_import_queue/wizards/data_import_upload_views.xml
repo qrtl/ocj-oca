@@ -6,7 +6,7 @@
         <field name="arch" type="xml">
             <form string="Import a File">
                 <group>
-                    <field name="type_id" options="{'no_create': True}" />
+                    <field name="profile_id" options="{'no_create': True}" />
                     <field name="file" filename="file_name" />
                     <field name="file_name" invisible="1" />
                 </group>

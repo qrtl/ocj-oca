@@ -29,11 +29,11 @@ msgstr "%(file)s はすでにすべてインポート済みです。"
 
 #. module: data_import_queue
 #. odoo-python
-#: code:addons/data_import_queue/models/data_import_type.py:0
+#: code:addons/data_import_queue/models/data_import_profile.py:0
 msgid ""
-"%(type)s has no header row, so its columns are required, and are read by "
+"%(profile)s has no header row, so its columns are required, and are read by "
 "position."
-msgstr "%(type)s にはヘッダー行がないため、列の定義が必須で、位置で読み込まれます。"
+msgstr "%(profile)s にはヘッダー行がないため、列の定義が必須で、位置で読み込まれます。"
 
 #. module: data_import_queue
 #. odoo-python
@@ -42,12 +42,12 @@ msgid "A job of this unit is already waiting to run."
 msgstr "このユニットのジョブがすでに実行待ちです。"
 
 #. module: data_import_queue
-#: model:ir.model.fields,help:data_import_queue.field_data_import_type_column__required
+#: model:ir.model.fields,help:data_import_queue.field_data_import_profile_column__required
 msgid "A row without a value here rejects its unit."
 msgstr "この列に値のない行があると、そのユニットは拒否されます。"
 
 #. module: data_import_queue
-#: model:ir.model.fields,help:data_import_queue.field_data_import_type_column__value_type
+#: model:ir.model.fields,help:data_import_queue.field_data_import_profile_column__value_type
 msgid ""
 "A value that is not of this type rejects its unit. A date and time is handed"
 " over as the file gives it, with no time zone applied."
@@ -59,7 +59,7 @@ msgid "Action Needed"
 msgstr "要アクション"
 
 #. module: data_import_queue
-#: model:ir.model.fields,field_description:data_import_queue.field_data_import_type__active
+#: model:ir.model.fields,field_description:data_import_queue.field_data_import_profile__active
 msgid "Active"
 msgstr "有効"
 
@@ -84,7 +84,7 @@ msgid "Activity Type Icon"
 msgstr "活動タイプアイコン"
 
 #. module: data_import_queue
-#: model_terms:ir.ui.view,arch_db:data_import_queue.data_import_type_view_form
+#: model_terms:ir.ui.view,arch_db:data_import_queue.data_import_profile_view_form
 msgid "Archived"
 msgstr "アーカイブ済"
 
@@ -95,7 +95,7 @@ msgstr "添付数"
 
 #. module: data_import_queue
 #: model:ir.model.fields.selection,name:data_import_queue.selection__data_import_log__file_format__csv
-#: model:ir.model.fields.selection,name:data_import_queue.selection__data_import_type__file_format__csv
+#: model:ir.model.fields.selection,name:data_import_queue.selection__data_import_profile__file_format__csv
 msgid "CSV"
 msgstr "CSV"
 
@@ -105,7 +105,7 @@ msgid "Cancel"
 msgstr "キャンセル"
 
 #. module: data_import_queue
-#: model:ir.model.fields,help:data_import_queue.field_data_import_type__encoding
+#: model:ir.model.fields,help:data_import_queue.field_data_import_profile__encoding
 msgid "Character encoding of the files. Ignored for Excel files."
 msgstr "ファイルの文字コード。Excelファイルでは無視されます。"
 
@@ -115,8 +115,8 @@ msgid "Character encoding of the source file. Ignored for Excel files."
 msgstr "元ファイルの文字コード。Excelファイルでは無視されます。"
 
 #. module: data_import_queue
-#: model:ir.model.fields,field_description:data_import_queue.field_data_import_type__column_ids
-#: model_terms:ir.ui.view,arch_db:data_import_queue.data_import_type_view_form
+#: model:ir.model.fields,field_description:data_import_queue.field_data_import_profile__column_ids
+#: model_terms:ir.ui.view,arch_db:data_import_queue.data_import_profile_view_form
 msgid "Columns"
 msgstr "列"
 
@@ -133,8 +133,8 @@ msgstr "内容ハッシュ"
 #. module: data_import_queue
 #: model:ir.model.fields,field_description:data_import_queue.field_data_import_error__create_uid
 #: model:ir.model.fields,field_description:data_import_queue.field_data_import_log__create_uid
-#: model:ir.model.fields,field_description:data_import_queue.field_data_import_type__create_uid
-#: model:ir.model.fields,field_description:data_import_queue.field_data_import_type_column__create_uid
+#: model:ir.model.fields,field_description:data_import_queue.field_data_import_profile__create_uid
+#: model:ir.model.fields,field_description:data_import_queue.field_data_import_profile_column__create_uid
 #: model:ir.model.fields,field_description:data_import_queue.field_data_import_unit__create_uid
 #: model:ir.model.fields,field_description:data_import_queue.field_data_import_upload__create_uid
 msgid "Created by"
@@ -143,8 +143,8 @@ msgstr "作成者"
 #. module: data_import_queue
 #: model:ir.model.fields,field_description:data_import_queue.field_data_import_error__create_date
 #: model:ir.model.fields,field_description:data_import_queue.field_data_import_log__create_date
-#: model:ir.model.fields,field_description:data_import_queue.field_data_import_type__create_date
-#: model:ir.model.fields,field_description:data_import_queue.field_data_import_type_column__create_date
+#: model:ir.model.fields,field_description:data_import_queue.field_data_import_profile__create_date
+#: model:ir.model.fields,field_description:data_import_queue.field_data_import_profile_column__create_date
 #: model:ir.model.fields,field_description:data_import_queue.field_data_import_unit__create_date
 #: model:ir.model.fields,field_description:data_import_queue.field_data_import_upload__create_date
 msgid "Created on"
@@ -180,26 +180,20 @@ msgid "Data Import Logs"
 msgstr "データインポートログ"
 
 #. module: data_import_queue
+#: model:ir.model,name:data_import_queue.model_data_import_profile
+#: model_terms:ir.ui.view,arch_db:data_import_queue.data_import_profile_view_form
+msgid "Data Import Profile"
+msgstr "データインポートプロファイル"
+
+#. module: data_import_queue
+#: model:ir.model,name:data_import_queue.model_data_import_profile_column
+msgid "Data Import Profile Column"
+msgstr "データインポートプロファイルの列"
+
+#. module: data_import_queue
 #: model:ir.ui.menu,name:data_import_queue.menu_data_import_setting
 msgid "Data Import Settings"
 msgstr "データインポート設定"
-
-#. module: data_import_queue
-#: model:ir.model,name:data_import_queue.model_data_import_type
-#: model_terms:ir.ui.view,arch_db:data_import_queue.data_import_type_view_form
-msgid "Data Import Type"
-msgstr "データインポート種別"
-
-#. module: data_import_queue
-#: model:ir.model,name:data_import_queue.model_data_import_type_column
-msgid "Data Import Type Column"
-msgstr "データインポート種別の列"
-
-#. module: data_import_queue
-#: model:ir.actions.act_window,name:data_import_queue.data_import_type_action
-#: model:ir.ui.menu,name:data_import_queue.menu_data_import_type
-msgid "Data Import Types"
-msgstr "データインポート種別"
 
 #. module: data_import_queue
 #: model:ir.model,name:data_import_queue.model_data_import_unit
@@ -208,25 +202,25 @@ msgid "Data Import Unit"
 msgstr "データインポートユニット"
 
 #. module: data_import_queue
-#: model:ir.model.fields.selection,name:data_import_queue.selection__data_import_type_column__value_type__date
+#: model:ir.model.fields.selection,name:data_import_queue.selection__data_import_profile_column__value_type__date
 msgid "Date"
 msgstr "日付"
 
 #. module: data_import_queue
-#: model:ir.model.fields.selection,name:data_import_queue.selection__data_import_type_column__value_type__datetime
+#: model:ir.model.fields.selection,name:data_import_queue.selection__data_import_profile_column__value_type__datetime
 msgid "Date and Time"
 msgstr "日時"
 
 #. module: data_import_queue
-#: model:ir.model.fields.selection,name:data_import_queue.selection__data_import_type_column__value_type__decimal
+#: model:ir.model.fields.selection,name:data_import_queue.selection__data_import_profile_column__value_type__decimal
 msgid "Decimal"
 msgstr "小数"
 
 #. module: data_import_queue
 #: model:ir.model.fields,field_description:data_import_queue.field_data_import_error__display_name
 #: model:ir.model.fields,field_description:data_import_queue.field_data_import_log__display_name
-#: model:ir.model.fields,field_description:data_import_queue.field_data_import_type__display_name
-#: model:ir.model.fields,field_description:data_import_queue.field_data_import_type_column__display_name
+#: model:ir.model.fields,field_description:data_import_queue.field_data_import_profile__display_name
+#: model:ir.model.fields,field_description:data_import_queue.field_data_import_profile_column__display_name
 #: model:ir.model.fields,field_description:data_import_queue.field_data_import_unit__display_name
 #: model:ir.model.fields,field_description:data_import_queue.field_data_import_upload__display_name
 #: model:ir.model.fields,field_description:data_import_queue.field_queue_job__display_name
@@ -240,7 +234,7 @@ msgstr "完了"
 
 #. module: data_import_queue
 #: model:ir.model.fields,field_description:data_import_queue.field_data_import_log__encoding
-#: model:ir.model.fields,field_description:data_import_queue.field_data_import_type__encoding
+#: model:ir.model.fields,field_description:data_import_queue.field_data_import_profile__encoding
 msgid "Encoding"
 msgstr "文字コード"
 
@@ -262,7 +256,7 @@ msgstr "エラー"
 
 #. module: data_import_queue
 #: model:ir.model.fields.selection,name:data_import_queue.selection__data_import_log__file_format__xlsx
-#: model:ir.model.fields.selection,name:data_import_queue.selection__data_import_type__file_format__xlsx
+#: model:ir.model.fields.selection,name:data_import_queue.selection__data_import_profile__file_format__xlsx
 msgid "Excel"
 msgstr "Excel"
 
@@ -279,7 +273,7 @@ msgstr "項目名"
 #. module: data_import_queue
 #: model:ir.model.fields,field_description:data_import_queue.field_data_import_log__attachment_id
 #: model:ir.model.fields,field_description:data_import_queue.field_data_import_upload__file
-#: model_terms:ir.ui.view,arch_db:data_import_queue.data_import_type_view_form
+#: model_terms:ir.ui.view,arch_db:data_import_queue.data_import_profile_view_form
 msgid "File"
 msgstr "ファイル"
 
@@ -296,7 +290,7 @@ msgstr "ファイル内容"
 
 #. module: data_import_queue
 #: model:ir.model.fields,field_description:data_import_queue.field_data_import_log__file_format
-#: model:ir.model.fields,field_description:data_import_queue.field_data_import_type__file_format
+#: model:ir.model.fields,field_description:data_import_queue.field_data_import_profile__file_format
 msgid "File Format"
 msgstr "ファイル形式"
 
@@ -327,13 +321,13 @@ msgstr "Font awesomeのアイコン 例. fa-tasks"
 
 #. module: data_import_queue
 #. odoo-python
-#: code:addons/data_import_queue/models/data_import_type.py:0
-msgid "Give a header to every column of %(type)s, or to none."
-msgstr "%(type)s の列は、すべてにヘッダーを設定するか、すべて未設定にしてください。"
+#: code:addons/data_import_queue/models/data_import_profile.py:0
+msgid "Give a header to every column of %(profile)s, or to none."
+msgstr "%(profile)s の列は、すべてにヘッダーを設定するか、すべて未設定にしてください。"
 
 #. module: data_import_queue
 #: model:ir.model.fields,field_description:data_import_queue.field_data_import_log__has_header
-#: model:ir.model.fields,field_description:data_import_queue.field_data_import_type__has_header
+#: model:ir.model.fields,field_description:data_import_queue.field_data_import_profile__has_header
 msgid "Has Header"
 msgstr "ヘッダあり"
 
@@ -343,15 +337,15 @@ msgid "Has Message"
 msgstr "メッセージあり"
 
 #. module: data_import_queue
-#: model:ir.model.fields,field_description:data_import_queue.field_data_import_type_column__label
+#: model:ir.model.fields,field_description:data_import_queue.field_data_import_profile_column__label
 msgid "Header"
 msgstr "ヘッダー"
 
 #. module: data_import_queue
 #: model:ir.model.fields,field_description:data_import_queue.field_data_import_error__id
 #: model:ir.model.fields,field_description:data_import_queue.field_data_import_log__id
-#: model:ir.model.fields,field_description:data_import_queue.field_data_import_type__id
-#: model:ir.model.fields,field_description:data_import_queue.field_data_import_type_column__id
+#: model:ir.model.fields,field_description:data_import_queue.field_data_import_profile__id
+#: model:ir.model.fields,field_description:data_import_queue.field_data_import_profile_column__id
 #: model:ir.model.fields,field_description:data_import_queue.field_data_import_unit__id
 #: model:ir.model.fields,field_description:data_import_queue.field_data_import_upload__id
 #: model:ir.model.fields,field_description:data_import_queue.field_queue_job__id
@@ -379,8 +373,8 @@ msgid "If checked, some messages have a delivery error."
 msgstr "有効にすると、一部のメッセージに配信エラーが発生します。"
 
 #. module: data_import_queue
-#: model:ir.model.fields,field_description:data_import_queue.field_data_import_type__code
-#: model_terms:ir.ui.view,arch_db:data_import_queue.data_import_type_view_form
+#: model:ir.model.fields,field_description:data_import_queue.field_data_import_profile__code
+#: model_terms:ir.ui.view,arch_db:data_import_queue.data_import_profile_view_form
 #: model_terms:ir.ui.view,arch_db:data_import_queue.data_import_upload_view_form
 msgid "Import"
 msgstr "インポート"
@@ -402,17 +396,23 @@ msgid "Import Log"
 msgstr "インポートログ"
 
 #. module: data_import_queue
-#: model:ir.model.fields,field_description:data_import_queue.field_data_import_type__log_ids
+#: model:ir.model.fields,field_description:data_import_queue.field_data_import_profile__log_ids
 msgid "Import Logs"
 msgstr "インポートログ"
 
 #. module: data_import_queue
-#: model:ir.model.fields,field_description:data_import_queue.field_data_import_log__type_id
-#: model:ir.model.fields,field_description:data_import_queue.field_data_import_type_column__type_id
-#: model:ir.model.fields,field_description:data_import_queue.field_data_import_upload__type_id
+#: model:ir.model.fields,field_description:data_import_queue.field_data_import_log__profile_id
+#: model:ir.model.fields,field_description:data_import_queue.field_data_import_profile_column__profile_id
+#: model:ir.model.fields,field_description:data_import_queue.field_data_import_upload__profile_id
 #: model_terms:ir.ui.view,arch_db:data_import_queue.data_import_log_view_search
-msgid "Import Type"
-msgstr "インポート種別"
+msgid "Import Profile"
+msgstr "インポートプロファイル"
+
+#. module: data_import_queue
+#: model:ir.actions.act_window,name:data_import_queue.data_import_profile_action
+#: model:ir.ui.menu,name:data_import_queue.menu_data_import_profile
+msgid "Import Profiles"
+msgstr "インポートプロファイル"
 
 #. module: data_import_queue
 #: model_terms:ir.ui.view,arch_db:data_import_queue.data_import_unit_view_form
@@ -439,7 +439,7 @@ msgid "Imported"
 msgstr "インポート済"
 
 #. module: data_import_queue
-#: model:ir.model.fields.selection,name:data_import_queue.selection__data_import_type_column__value_type__integer
+#: model:ir.model.fields.selection,name:data_import_queue.selection__data_import_profile_column__value_type__integer
 msgid "Integer"
 msgstr "整数"
 
@@ -464,8 +464,8 @@ msgstr "キー"
 #. module: data_import_queue
 #: model:ir.model.fields,field_description:data_import_queue.field_data_import_error__write_uid
 #: model:ir.model.fields,field_description:data_import_queue.field_data_import_log__write_uid
-#: model:ir.model.fields,field_description:data_import_queue.field_data_import_type__write_uid
-#: model:ir.model.fields,field_description:data_import_queue.field_data_import_type_column__write_uid
+#: model:ir.model.fields,field_description:data_import_queue.field_data_import_profile__write_uid
+#: model:ir.model.fields,field_description:data_import_queue.field_data_import_profile_column__write_uid
 #: model:ir.model.fields,field_description:data_import_queue.field_data_import_unit__write_uid
 #: model:ir.model.fields,field_description:data_import_queue.field_data_import_upload__write_uid
 msgid "Last Updated by"
@@ -474,8 +474,8 @@ msgstr "最終更新者"
 #. module: data_import_queue
 #: model:ir.model.fields,field_description:data_import_queue.field_data_import_error__write_date
 #: model:ir.model.fields,field_description:data_import_queue.field_data_import_log__write_date
-#: model:ir.model.fields,field_description:data_import_queue.field_data_import_type__write_date
-#: model:ir.model.fields,field_description:data_import_queue.field_data_import_type_column__write_date
+#: model:ir.model.fields,field_description:data_import_queue.field_data_import_profile__write_date
+#: model:ir.model.fields,field_description:data_import_queue.field_data_import_profile_column__write_date
 #: model:ir.model.fields,field_description:data_import_queue.field_data_import_unit__write_date
 #: model:ir.model.fields,field_description:data_import_queue.field_data_import_upload__write_date
 msgid "Last Updated on"
@@ -519,14 +519,14 @@ msgstr "活動期限"
 
 #. module: data_import_queue
 #: model:ir.model.fields,field_description:data_import_queue.field_data_import_log__file_name
-#: model:ir.model.fields,field_description:data_import_queue.field_data_import_type__name
-#: model:ir.model.fields,field_description:data_import_queue.field_data_import_type_column__name
-#: model_terms:ir.ui.view,arch_db:data_import_queue.data_import_type_view_form
+#: model:ir.model.fields,field_description:data_import_queue.field_data_import_profile__name
+#: model:ir.model.fields,field_description:data_import_queue.field_data_import_profile_column__name
+#: model_terms:ir.ui.view,arch_db:data_import_queue.data_import_profile_view_form
 msgid "Name"
 msgstr "名称"
 
 #. module: data_import_queue
-#: model:ir.model.fields,help:data_import_queue.field_data_import_type__unit_column
+#: model:ir.model.fields,help:data_import_queue.field_data_import_profile__unit_column
 msgid ""
 "Name of the column, not its header, whose value tells which rows are "
 "imported together, such as a document number: rows sharing it are imported "
@@ -535,7 +535,7 @@ msgstr ""
 "まとめてインポートする行を示す列の名前（ヘッダーの文字列ではありません。伝票番号など）。同じ値の行は、すべてインポートされるか、まったくインポートされないかのどちらかになります。空の場合は1行ずつインポートします。"
 
 #. module: data_import_queue
-#: model:ir.model.fields,help:data_import_queue.field_data_import_type_column__name
+#: model:ir.model.fields,help:data_import_queue.field_data_import_profile_column__name
 msgid "Name the imports read the value of the column by."
 msgstr "インポート処理がこの列の値を読み込むときの名前。"
 
@@ -625,11 +625,6 @@ msgid "Queue Job"
 msgstr "キュージョブ"
 
 #. module: data_import_queue
-#: model:ir.model.fields,field_description:data_import_queue.field_data_import_log__rating_ids
-msgid "Ratings"
-msgstr "評価"
-
-#. module: data_import_queue
 #: model:ir.model.fields,field_description:data_import_queue.field_data_import_error__reference
 msgid "Reference"
 msgstr "参照"
@@ -640,7 +635,7 @@ msgid "Rejected"
 msgstr "却下"
 
 #. module: data_import_queue
-#: model:ir.model.fields,field_description:data_import_queue.field_data_import_type_column__required
+#: model:ir.model.fields,field_description:data_import_queue.field_data_import_profile_column__required
 msgid "Required"
 msgstr "必須"
 
@@ -689,7 +684,7 @@ msgid "Search Logs"
 msgstr "ログを検索"
 
 #. module: data_import_queue
-#: model:ir.model.fields,field_description:data_import_queue.field_data_import_type_column__sequence
+#: model:ir.model.fields,field_description:data_import_queue.field_data_import_profile_column__sequence
 msgid "Sequence"
 msgstr "順序"
 
@@ -727,25 +722,26 @@ msgstr ""
 "予定: 将来の活動。"
 
 #. module: data_import_queue
-#: model:ir.model.fields.selection,name:data_import_queue.selection__data_import_type_column__value_type__text
+#: model:ir.model.fields.selection,name:data_import_queue.selection__data_import_profile_column__value_type__text
 msgid "Text"
 msgstr "テキスト"
 
 #. module: data_import_queue
-#: model:ir.model.fields,help:data_import_queue.field_data_import_type_column__label
+#: model:ir.model.fields,help:data_import_queue.field_data_import_profile_column__label
 msgid ""
 "Text of the header row that marks the column, for a file read by its header."
 " Leave empty on every column to read the file by position."
 msgstr "ヘッダーで読み込むファイルで、この列を示すヘッダー行の文字列。位置で読み込む場合は、すべての列で空にします。"
 
 #. module: data_import_queue
-#: model:ir.model.fields,help:data_import_queue.field_data_import_type__column_ids
+#: model:ir.model.fields,help:data_import_queue.field_data_import_profile__column_ids
 msgid ""
 "The columns of a file, in the order they appear in it. Leave empty to take "
 "every column as text under the name its header gives."
 msgstr "ファイルの列（ファイル内の並び順）。空の場合、すべての列をヘッダーの名前のテキストとして読み込みます。"
 
 #. module: data_import_queue
+#. odoo-python
 #: code:addons/data_import_queue/models/data_import_log.py:0
 msgid "The file has no column %(column)s."
 msgstr "ファイルに列 %(column)s がありません。"
@@ -775,7 +771,7 @@ msgid "The openpyxl library is required."
 msgstr "openpyxl ライブラリが必要です。"
 
 #. module: data_import_queue
-#: model:ir.model.fields,field_description:data_import_queue.field_data_import_type_column__value_type
+#: model:ir.model.fields,field_description:data_import_queue.field_data_import_profile_column__value_type
 msgid "Type"
 msgstr "型"
 
@@ -790,7 +786,7 @@ msgid "Unit"
 msgstr "ユニット"
 
 #. module: data_import_queue
-#: model:ir.model.fields,field_description:data_import_queue.field_data_import_type__unit_column
+#: model:ir.model.fields,field_description:data_import_queue.field_data_import_profile__unit_column
 msgid "Unit Column"
 msgstr "ユニット列"
 
@@ -825,21 +821,21 @@ msgid "Wait for the import of the file to finish."
 msgstr "ファイルのインポートが完了するまでお待ちください。"
 
 #. module: data_import_queue
-#: model:ir.model.fields,help:data_import_queue.field_data_import_type__code
+#: model:ir.model.fields,help:data_import_queue.field_data_import_profile__code
 msgid ""
-"What is done with the units of a file of this type. The modules that know "
-"the data add their imports."
-msgstr "この種別のファイルのユニットに対して行う処理。データを扱うモジュールがインポート処理を追加します。"
+"What is done with the units of a file of this profile. The modules that know"
+" the data add their imports."
+msgstr "このプロファイルのファイルのユニットに対して行う処理。データを扱うモジュールがインポート処理を追加します。"
 
 #. module: data_import_queue
-#: model:ir.model.fields,help:data_import_queue.field_data_import_log__type_id
+#: model:ir.model.fields,help:data_import_queue.field_data_import_log__profile_id
 msgid ""
 "What the file carries, which decides how it is read and how its units are "
 "imported."
 msgstr "ファイルの内容。読み込み方法とユニットのインポート方法を決めます。"
 
 #. module: data_import_queue
-#: model:ir.model.fields,help:data_import_queue.field_data_import_type__has_header
+#: model:ir.model.fields,help:data_import_queue.field_data_import_profile__has_header
 msgid "Whether the first row of a file holds the column names."
 msgstr "ファイルの1行目が列名かどうか。"
 

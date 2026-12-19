@@ -43,7 +43,7 @@
                         <group>
                             <field name="date_start" />
                             <field name="date_done" />
-                            <field name="type_id" invisible="not type_id" />
+                            <field name="profile_id" invisible="not profile_id" />
                             <field name="unit_total" />
                             <field name="unit_failed" />
                             <field
@@ -100,7 +100,7 @@
             >
                 <field name="date_start" />
                 <field name="file_name" />
-                <field name="type_id" optional="show" />
+                <field name="profile_id" optional="show" />
                 <field name="unit_total" />
                 <field name="unit_failed" />
                 <field name="company_id" groups="base.group_multi_company" />
@@ -114,7 +114,7 @@
         <field name="arch" type="xml">
             <search string="Search Logs">
                 <field name="file_name" />
-                <field name="type_id" />
+                <field name="profile_id" />
                 <filter
                     name="filter_date_start"
                     string="Started On"
@@ -124,8 +124,8 @@
                 <filter name="state" string="Status" context="{'group_by':'state'}" />
                 <filter
                     name="groupby_type"
-                    string="Import Type"
-                    context="{'group_by':'type_id'}"
+                    string="Import Profile"
+                    context="{'group_by':'profile_id'}"
                 />
                 <filter
                     name="groupby_date_start"
