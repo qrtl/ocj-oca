@@ -52,9 +52,12 @@ class DataImportType(models.Model):
         self.ensure_one()
         log_model = self.env["data.import.log"]
         content_hash = log_model._content_hash(content)
+        # Scoped by hand: files are taken in with elevated rights.
+        values.setdefault("company_id", self.env.company.id)
         if log_model.search_count(
             [
                 ("type_id", "=", self.id),
+                ("company_id", "=", values["company_id"]),
                 ("file_name", "=", name),
                 ("content_hash", "=", content_hash),
                 ("state", "=", "done"),

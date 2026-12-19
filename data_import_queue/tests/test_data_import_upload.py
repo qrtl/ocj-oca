@@ -4,6 +4,7 @@
 import base64
 from unittest.mock import patch
 
+from odoo import Command
 from odoo.exceptions import UserError
 from odoo.tests import TransactionCase, new_test_user
 
@@ -52,3 +53,8 @@ class TestDataImportUpload(TransactionCase):
             self.assertEqual(log.state, "done")
             with self.assertRaises(UserError):
                 self._upload(b"A,B\nD-1,2\n").action_import()
+            # What another company imported is not this one's business.
+            other = self.env["res.company"].create({"name": "Other Company"})
+            self.user.write({"company_ids": [Command.link(other.id)]})
+            wizard = self._upload(b"A,B\nD-1,2\n").with_company(other)
+            self.assertTrue(wizard.action_import()["res_id"])
