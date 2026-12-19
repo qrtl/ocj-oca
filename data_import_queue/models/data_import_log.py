@@ -8,6 +8,7 @@ import hashlib
 import io
 import logging
 
+import openpyxl
 from markupsafe import Markup
 
 from odoo import api, fields, models
@@ -20,11 +21,6 @@ from .data_import_unit import LIVE_JOB_STATES
 _logger = logging.getLogger(__name__)
 
 UNIT_STATES = ("pending", "done", "rejected", "failed")
-
-try:
-    import openpyxl
-except ImportError:  # pragma: no cover
-    openpyxl = None
 
 
 class DataImportLog(models.Model):
@@ -170,13 +166,6 @@ class DataImportLog(models.Model):
 
     def _read_rows_xlsx(self, content):
         """Return the rows of an Excel file, as lists of strings."""
-        if openpyxl is None:  # pragma: no cover
-            raise UserError(
-                self.env._(
-                    "The openpyxl library is required to read %(name)s.",
-                    name=self.file_name,
-                )
-            )
         workbook = openpyxl.load_workbook(
             io.BytesIO(content), read_only=True, data_only=True
         )
@@ -443,8 +432,6 @@ class DataImportLog(models.Model):
 
     def _write_rows_xlsx(self, fieldnames, rows):
         """Return the rows as an Excel file, in the shape the source came in."""
-        if openpyxl is None:  # pragma: no cover
-            raise UserError(self.env._("The openpyxl library is required."))
         workbook = openpyxl.Workbook()
         sheet = workbook.active
         if self.has_header:

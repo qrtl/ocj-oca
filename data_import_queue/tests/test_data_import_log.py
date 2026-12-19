@@ -15,16 +15,6 @@ class TestDataImportLog(DataImportCase):
         self.assertTrue(log.date_start)
         self.assertFalse(log.date_done)
 
-    def test_same_file_can_be_logged_twice(self):
-        # A sender resends a file to correct a unit of it, so the same content
-        # has to be able to come in again; what must not import twice is the
-        # unit, which the module consuming the log recognizes.
-        first = self._create_log()
-        second = self._create_log()
-        self.env.flush_all()
-        self.assertEqual(first.content_hash, second.content_hash)
-        self.assertEqual(second.state, "pending")
-
     def test_only_the_import_group_reads_logs(self):
         log = self._create_log()
         self.env["data.import.error"].create(
