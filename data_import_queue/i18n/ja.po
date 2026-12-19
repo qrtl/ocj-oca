@@ -115,15 +115,6 @@ msgid "Character encoding of the source file. Ignored for Excel files."
 msgstr "元ファイルの文字コード。Excelファイルでは無視されます。"
 
 #. module: data_import_queue
-#: model:ir.model.fields,help:data_import_queue.field_data_import_type__unit_column
-msgid ""
-"Column whose value tells which rows are imported together, such as a "
-"document number: rows sharing it are imported all or not at all. Leave empty"
-" to import every row on its own."
-msgstr ""
-"まとめてインポートする行を示す列（伝票番号など）。同じ値の行は、すべてインポートされるか、まったくインポートされないかのどちらかになります。空の場合は1行ずつインポートします。"
-
-#. module: data_import_queue
 #: model:ir.model.fields,field_description:data_import_queue.field_data_import_type__column_ids
 #: model_terms:ir.ui.view,arch_db:data_import_queue.data_import_type_view_form
 msgid "Columns"
@@ -533,6 +524,15 @@ msgstr "活動期限"
 #: model_terms:ir.ui.view,arch_db:data_import_queue.data_import_type_view_form
 msgid "Name"
 msgstr "名称"
+
+#. module: data_import_queue
+#: model:ir.model.fields,help:data_import_queue.field_data_import_type__unit_column
+msgid ""
+"Name of the column, not its header, whose value tells which rows are "
+"imported together, such as a document number: rows sharing it are imported "
+"all or not at all. Leave empty to import every row on its own."
+msgstr ""
+"まとめてインポートする行を示す列の名前（ヘッダーの文字列ではありません。伝票番号など）。同じ値の行は、すべてインポートされるか、まったくインポートされないかのどちらかになります。空の場合は1行ずつインポートします。"
 
 #. module: data_import_queue
 #: model:ir.model.fields,help:data_import_queue.field_data_import_type_column__name

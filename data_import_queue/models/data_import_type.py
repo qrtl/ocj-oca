@@ -40,9 +40,10 @@ class DataImportType(models.Model):
         "empty to take every column as text under the name its header gives.",
     )
     unit_column = fields.Char(
-        help="Column whose value tells which rows are imported together, such "
-        "as a document number: rows sharing it are imported all or not at "
-        "all. Leave empty to import every row on its own.",
+        help="Name of the column, not its header, whose value tells which rows "
+        "are imported together, such as a document number: rows sharing it "
+        "are imported all or not at all. Leave empty to import every row on "
+        "its own.",
     )
     log_ids = fields.One2many("data.import.log", "type_id", string="Import Logs")
 

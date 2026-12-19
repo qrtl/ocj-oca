@@ -1,9 +1,13 @@
 # Copyright 2026 Quartile (https://www.quartile.co)
 # License LGPL-3.0 or later (https://www.gnu.org/licenses/lgpl).
 
+from odoo.tools import sql
+
 
 def migrate(cr, version):
     """Turn the column names of the import types into column records."""
+    if not sql.column_exists(cr, "data_import_type", "column_names"):
+        return
     cr.execute(
         """
         INSERT INTO data_import_type_column
