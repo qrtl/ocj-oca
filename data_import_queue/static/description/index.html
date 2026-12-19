@@ -401,8 +401,8 @@ for is corrected.</p>
 <p>Files are read and written in CSV and in Excel, by column position where
 the interface defines its layout that way, so that the units that were
 rejected can be reported back in the format they arrived in.</p>
-<p>A user of the Data Import Log group imports a file by hand from Data
-Import &gt; Import a File, choosing its import type.</p>
+<p>A user of the Import Files group imports a file by hand from Data Import
+&gt; Import a File, choosing its import type.</p>
 <p>It is not useful by itself, and is expected to be used as a dependency
 of modules that implement a specific import.</p>
 <p><strong>Table of contents</strong></p>
@@ -481,6 +481,10 @@ which posts a summary on the log by default.</li>
 group and to administrators; add the users who follow the imports to
 that group. They create no log directly: a file comes in through an
 import type.</p>
+<p>The Import Files group adds the upload of a file. An uploaded file is
+imported with the rights of a scheduled import, not those of the user,
+so give the group only to users who may make every change the import
+types can make.</p>
 </div>
 <div class="section" id="bug-tracker">
 <h2><a class="toc-backref" href="#toc-entry-2">Bug Tracker</a></h2>

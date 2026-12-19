@@ -61,8 +61,8 @@ Files are read and written in CSV and in Excel, by column position where
 the interface defines its layout that way, so that the units that were
 rejected can be reported back in the format they arrived in.
 
-A user of the Data Import Log group imports a file by hand from Data
-Import > Import a File, choosing its import type.
+A user of the Import Files group imports a file by hand from Data Import
+> Import a File, choosing its import type.
 
 It is not useful by itself, and is expected to be used as a dependency
 of modules that implement a specific import.
@@ -149,6 +149,11 @@ Logs and their files are visible to the members of the Data Import Log
 group and to administrators; add the users who follow the imports to
 that group. They create no log directly: a file comes in through an
 import type.
+
+The Import Files group adds the upload of a file. An uploaded file is
+imported with the rights of a scheduled import, not those of the user,
+so give the group only to users who may make every change the import
+types can make.
 
 Bug Tracker
 ===========

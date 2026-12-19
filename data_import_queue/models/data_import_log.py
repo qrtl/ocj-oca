@@ -234,6 +234,12 @@ class DataImportLog(models.Model):
         column = self.type_id.unit_column
         if not column:
             return {str(index): [row] for index, row in enumerate(rows, start=1)}
+        if rows and column not in fieldnames:
+            # Each row would pass for a unit of its own, and a document be
+            # imported in part.
+            raise UserError(
+                self.env._("The file has no column %(column)s.", column=column)
+            )
         units = {}
         for index, row in enumerate(rows, start=1):
             # A row without the value cannot be attached to a unit, so it is

@@ -352,6 +352,11 @@ msgid "Import %(file)s: %(unit)s"
 msgstr "%(file)s のインポート: %(unit)s"
 
 #. module: data_import_queue
+#: model:res.groups,name:data_import_queue.group_data_import_upload
+msgid "Import Files"
+msgstr "ファイルインポート"
+
+#. module: data_import_queue
 #: model_terms:ir.ui.view,arch_db:data_import_queue.data_import_log_view_form
 msgid "Import Log"
 msgstr "インポートログ"
@@ -659,6 +664,12 @@ msgstr ""
 "期限超過：期限日がすでに過ぎています\n"
 "今日: 活動日は今日です\n"
 "予定: 将来の活動。"
+
+#. module: data_import_queue
+#: code:addons/data_import_queue/models/data_import_log.py:0
+#, python-format
+msgid "The file has no column %(column)s."
+msgstr "ファイルに列 %(column)s がありません。"
 
 #. module: data_import_queue
 #. odoo-python

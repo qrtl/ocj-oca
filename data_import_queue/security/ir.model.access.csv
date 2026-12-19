@@ -7,4 +7,5 @@ access_data_import_unit_user,data.import.unit.user,model_data_import_unit,group_
 access_data_import_unit_system,data.import.unit.system,model_data_import_unit,base.group_system,1,1,1,1
 access_data_import_type_user,data.import.type.user,model_data_import_type,group_data_import_log,1,0,0,0
 access_data_import_type_system,data.import.type.system,model_data_import_type,base.group_system,1,1,1,1
-access_data_import_upload_user,data.import.upload.user,model_data_import_upload,group_data_import_log,1,1,1,1
+access_data_import_upload_user,data.import.upload.user,model_data_import_upload,group_data_import_upload,1,1,1,1
+access_data_import_upload_system,data.import.upload.system,model_data_import_upload,base.group_system,1,1,1,1

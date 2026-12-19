@@ -33,5 +33,6 @@
         action="data_import_upload_action"
         parent="data_import_main_menu"
         sequence="20"
+        groups="data_import_queue.group_data_import_upload,base.group_system"
     />
 </odoo>

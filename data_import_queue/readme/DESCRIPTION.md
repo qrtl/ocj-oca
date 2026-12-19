@@ -24,7 +24,7 @@ Files are read and written in CSV and in Excel, by column position where the
 interface defines its layout that way, so that the units that were rejected can
 be reported back in the format they arrived in.
 
-A user of the Data Import Log group imports a file by hand from
+A user of the Import Files group imports a file by hand from
 Data Import > Import a File, choosing its import type.
 
 It is not useful by itself, and is expected to be used as a dependency of

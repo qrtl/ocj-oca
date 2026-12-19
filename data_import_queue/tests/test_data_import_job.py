@@ -166,6 +166,11 @@ class TestDataImportJob(DataImportCase):
             log._parse_file()
         self.assertEqual(log.unit_ids.mapped("key"), ["D-1", "?2", "D-2"])
         self.assertEqual(len(log.unit_ids[0].rows), 2)
+        # Without the column no row can be grouped, so nothing is imported.
+        log = import_type._take_in("renamed.csv", b"ref,qty\nD-1,2\n")
+        with mute_logger("odoo.addons.data_import_queue.models.data_import_log"):
+            log._parse_file()
+        self.assertEqual((log.state, log.unit_total), ("error", 0))
 
     def test_empty_file_is_done_not_error(self):
         log = self._create_log(content=b"a,b\n")

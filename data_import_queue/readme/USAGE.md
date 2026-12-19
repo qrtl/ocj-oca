@@ -64,3 +64,7 @@ Two hooks are called when the file is closed:
 Logs and their files are visible to the members of the Data Import Log group
 and to administrators; add the users who follow the imports to that group.
 They create no log directly: a file comes in through an import type.
+
+The Import Files group adds the upload of a file. An uploaded file is imported
+with the rights of a scheduled import, not those of the user, so give the group
+only to users who may make every change the import types can make.

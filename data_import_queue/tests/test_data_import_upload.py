@@ -5,7 +5,7 @@ import base64
 from unittest.mock import patch
 
 from odoo import Command
-from odoo.exceptions import UserError
+from odoo.exceptions import AccessError, UserError
 from odoo.tests import TransactionCase, new_test_user
 
 from .common import MODEL
@@ -22,7 +22,7 @@ class TestDataImportUpload(TransactionCase):
         cls.user = new_test_user(
             cls.env,
             login="import_uploader",
-            groups="base.group_user,data_import_queue.group_data_import_log",
+            groups="base.group_user,data_import_queue.group_data_import_upload",
         )
 
     def _upload(self, content):
@@ -44,6 +44,14 @@ class TestDataImportUpload(TransactionCase):
         self.assertEqual(log.create_uid, self.user)
         self.assertEqual(log.unit_ids.rows, [{"doc": "D-1", "qty": "数量"}])
         import_unit.assert_called_once()
+        # Reading the logs does not give the right to import.
+        reader = new_test_user(
+            self.env,
+            login="import_reader",
+            groups="base.group_user,data_import_queue.group_data_import_log",
+        )
+        with self.assertRaises(AccessError):
+            self.env["data.import.upload"].with_user(reader).create({})
 
     def test_file_imported_in_full_is_refused(self):
         with patch(f"{MODEL}._import_unit", return_value=[]):
