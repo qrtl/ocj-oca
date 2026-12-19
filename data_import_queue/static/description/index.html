@@ -455,7 +455,8 @@ its own job and its own transaction:</p>
 <ul class="simple">
 <li>return an empty list when the unit is imported;</li>
 <li>return a list of values for <tt class="docutils literal">data.import.error</tt> when the unit is
-rejected;</li>
+rejected. What it changed before returning them is kept, so undo it in
+a savepoint where a unit has to be imported whole;</li>
 <li>raise <tt class="docutils literal">RetryableJobError</tt> when the failure is transient and the unit
 should be attempted again.</li>
 </ul>
@@ -478,7 +479,8 @@ which posts a summary on the log by default.</li>
 </ul>
 <p>Logs and their files are visible to the members of the Data Import Log
 group and to administrators; add the users who follow the imports to
-that group.</p>
+that group. They create no log directly: a file comes in through an
+import type.</p>
 </div>
 <div class="section" id="bug-tracker">
 <h2><a class="toc-backref" href="#toc-entry-2">Bug Tracker</a></h2>

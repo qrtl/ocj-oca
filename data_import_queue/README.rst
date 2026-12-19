@@ -120,7 +120,8 @@ its own job and its own transaction:
 
 - return an empty list when the unit is imported;
 - return a list of values for ``data.import.error`` when the unit is
-  rejected;
+  rejected. What it changed before returning them is kept, so undo it in
+  a savepoint where a unit has to be imported whole;
 - raise ``RetryableJobError`` when the failure is transient and the unit
   should be attempted again.
 
@@ -146,7 +147,8 @@ Two hooks are called when the file is closed:
 
 Logs and their files are visible to the members of the Data Import Log
 group and to administrators; add the users who follow the imports to
-that group.
+that group. They create no log directly: a file comes in through an
+import type.
 
 Bug Tracker
 ===========

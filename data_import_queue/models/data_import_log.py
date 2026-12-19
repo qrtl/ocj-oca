@@ -424,7 +424,13 @@ class DataImportLog(models.Model):
                 lost._fail(self.env._("The job of this unit was cancelled or is gone."))
                 pending -= lost
             if not pending:
-                log._finalize()
+                try:
+                    with self.env.cr.savepoint():
+                        log._finalize()
+                except Exception:
+                    # Closing reaches out to where the file is stored, and a
+                    # failure there must not keep the other files open.
+                    _logger.exception("%s could not be closed.", log.display_name)
         unparsed = self.search(
             [("state", "=", "pending"), ("date_start", "<", deadline)]
         )

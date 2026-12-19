@@ -2,10 +2,12 @@
 # License LGPL-3.0 or later (https://www.gnu.org/licenses/lgpl).
 
 from datetime import timedelta
+from unittest.mock import patch
 
 from odoo import fields
+from odoo.tools import mute_logger
 
-from .common import DataImportCase
+from .common import MODEL, DataImportCase
 
 
 class TestDataImportClose(DataImportCase):
@@ -76,14 +78,33 @@ class TestDataImportClose(DataImportCase):
         self.assertEqual(waiting.state, "pending")
 
     def test_only_an_incomplete_import_is_reported_on_the_log(self):
+        comment = self.env.ref("mail.mt_comment")
         log = self._processing_log(["D-001"])
-        before = len(log.message_ids)
         self._run_units(log.unit_ids)
         self._close()
-        self.assertEqual(len(log.message_ids), before)
+        # The change of state is tracked on the log, which is not a report.
+        self.assertFalse(log.message_ids.filtered(lambda m: m.subtype_id == comment))
         failed = self._processing_log(["D-001"])
         errors = [{"reference": "D-001", "error_message": "unknown product"}]
         self._run_units(failed.unit_ids, errors)
         self._close()
         self.assertEqual(failed.state, "error")
-        self.assertIn("unknown product", failed.message_ids[0].body)
+        reports = failed.message_ids.filtered(lambda m: m.subtype_id == comment)
+        self.assertIn("unknown product", reports.body)
+
+    @mute_logger("odoo.addons.data_import_queue.models.data_import_log")
+    def test_file_that_cannot_be_closed_does_not_keep_the_others_open(self):
+        broken = self._processing_log(["D-001"], file_name="broken.csv")
+        other = self._processing_log(["D-002"], file_name="other.csv")
+        self._run_units((broken | other).unit_ids)
+
+        def finalize_file(log):
+            if log == broken:
+                raise OSError("storage unreachable")
+
+        with patch(f"{MODEL}._finalize_file", finalize_file):
+            self._close()
+        self.assertEqual(other.state, "done")
+        self.assertEqual(broken.state, "processing")
+        self._close()
+        self.assertEqual(broken.state, "done")

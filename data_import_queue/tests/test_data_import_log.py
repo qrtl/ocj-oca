@@ -41,6 +41,9 @@ class TestDataImportLog(DataImportCase):
             groups="base.group_user,data_import_queue.group_data_import_log",
         )
         self.assertTrue(log.with_user(reader).read(["file_data"])[0]["file_data"])
+        # A forged log could make a file pass for imported already.
+        with self.assertRaises(AccessError):
+            log.with_user(reader).copy()
 
     def test_log_is_parsed_once(self):
         log = self._create_log()
