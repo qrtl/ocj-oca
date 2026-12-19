@@ -31,10 +31,13 @@ class DataImportType(models.Model):
         default=True,
         help="Whether the first row of a file holds the column names.",
     )
-    column_names = fields.Text(
-        help="Names to give the columns, one per line, in the order they appear "
-        "in a file. Leave empty to take them from the header row. Set them "
-        "when the interface defines its columns by position.",
+    column_ids = fields.One2many(
+        "data.import.type.column",
+        "type_id",
+        string="Columns",
+        copy=True,
+        help="The columns of a file, in the order they appear in it. Leave "
+        "empty to take every column as text under the name its header gives.",
     )
     unit_column = fields.Char(
         help="Column whose value tells which rows are imported together, such "
@@ -43,13 +46,22 @@ class DataImportType(models.Model):
     )
     log_ids = fields.One2many("data.import.log", "type_id", string="Import Logs")
 
-    @api.constrains("has_header", "column_names")
-    def _check_column_names(self):
+    @api.constrains("has_header", "column_ids")
+    def _check_columns(self):
         for import_type in self:
-            if not import_type.has_header and not import_type.column_names:
+            labelled = import_type.column_ids.filtered("label")
+            if not import_type.has_header and (labelled or not import_type.column_ids):
                 raise ValidationError(
                     self.env._(
-                        "%(type)s has no header row, so its column names are required.",
+                        "%(type)s has no header row, so its columns are required, "
+                        "and are read by position.",
+                        type=import_type.name,
+                    )
+                )
+            if labelled and labelled != import_type.column_ids:
+                raise ValidationError(
+                    self.env._(
+                        "Give a header to every column of %(type)s, or to none.",
                         type=import_type.name,
                     )
                 )
@@ -87,7 +99,6 @@ class DataImportType(models.Model):
                 "content_hash": content_hash,
                 "file_format": self.file_format,
                 "encoding": self.encoding,
-                "column_names": self.column_names,
                 "has_header": self.has_header,
                 **values,
             }

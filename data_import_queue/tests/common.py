@@ -4,6 +4,7 @@
 import base64
 from unittest.mock import patch
 
+from odoo import Command
 from odoo.tests import TransactionCase
 
 MODEL = "odoo.addons.data_import_queue.models.data_import_log.DataImportLog"
@@ -24,6 +25,13 @@ class DataImportCase(TransactionCase):
                 **vals,
             )
         )
+
+    def _columns(self, *columns):
+        """Return the commands for columns given as names or as values."""
+        return [
+            Command.create({"name": column} if isinstance(column, str) else column)
+            for column in columns
+        ]
 
     def _processing_log(self, keys, **vals):
         """Return a parsed log whose units are still pending."""

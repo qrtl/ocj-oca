@@ -27,9 +27,21 @@
                             <field name="file_format" />
                             <field name="encoding" invisible="file_format != 'csv'" />
                             <field name="has_header" />
-                            <field name="column_names" />
                         </group>
                     </group>
+                    <notebook>
+                        <page string="Columns" name="columns">
+                            <field name="column_ids">
+                                <list editable="bottom">
+                                    <field name="sequence" widget="handle" />
+                                    <field name="name" />
+                                    <field name="label" optional="show" />
+                                    <field name="value_type" />
+                                    <field name="required" />
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
                 </sheet>
             </form>
         </field>

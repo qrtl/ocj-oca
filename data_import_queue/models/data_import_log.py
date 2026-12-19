@@ -55,11 +55,6 @@ class DataImportLog(models.Model):
         default="utf-8",
         help="Character encoding of the source file. Ignored for Excel files.",
     )
-    column_names = fields.Text(
-        help="Names to give the columns, one per line, in the order they appear "
-        "in the file. Leave empty to take them from the header row. Set them "
-        "when the interface defines its columns by position.",
-    )
     has_header = fields.Boolean(
         default=True,
         help="Whether the first row of the file holds the column names.",
@@ -198,22 +193,28 @@ class DataImportLog(models.Model):
     def _read_rows(self):
         """Return the file content as ``(fieldnames, rows)``.
 
-        Rows are dicts of strings, keyed by ``column_names`` when it is set —
-        read by position then — and by the header row otherwise.
+        Rows are dicts of strings. They are keyed by the columns of the import
+        type: in their order when none has a header, by the header each gives
+        otherwise. Without columns, they are keyed by the header row.
         """
         self.ensure_one()
         content = base64.b64decode(self.attachment_id.datas or b"")
         raw_rows = getattr(self, f"_read_rows_{self.file_format}")(content)
-        configured = [
-            name.strip()
-            for name in (self.column_names or "").splitlines()
-            if name.strip()
-        ]
-        if configured:
-            fieldnames = configured
+        columns = self.type_id.column_ids
+        by_label = {column.label: column.name for column in columns if column.label}
+        if columns and not by_label:
+            fieldnames = columns.mapped("name")
             data_rows = raw_rows[1:] if self.has_header else raw_rows
         elif raw_rows:
-            fieldnames = raw_rows[0]
+            missing = by_label.keys() - set(raw_rows[0])
+            if missing:
+                raise UserError(
+                    self.env._(
+                        "The file has no column %(column)s.",
+                        column=", ".join(sorted(missing)),
+                    )
+                )
+            fieldnames = [by_label.get(label, label) for label in raw_rows[0]]
             data_rows = raw_rows[1:]
         else:
             return [], []
@@ -223,6 +224,44 @@ class DataImportLog(models.Model):
             if any(values)
         ]
         return fieldnames, rows
+
+    def _typed_rows(self, rows):
+        """Return ``(rows, errors)``: the values as the types of their columns.
+
+        A value its column does not allow is an error, for ``data.import.error``;
+        its row is counted within the rows given.
+        """
+        self.ensure_one()
+        columns = self.type_id.column_ids
+        typed_rows, errors = [], []
+        # An empty list is stored as no value.
+        for index, row in enumerate(rows or [], start=1):
+            typed = dict(row)
+            for column in columns:
+                value = row.get(column.name) or ""
+                try:
+                    if not value and column.required:
+                        raise ValueError(value)
+                    if value or column.value_type == "text":
+                        typed[column.name] = column._convert(value)
+                    else:
+                        typed[column.name] = None
+                except ValueError:
+                    kind = dict(column._fields["value_type"].selection)
+                    errors.append(
+                        {
+                            "error_message": self.env._(
+                                "Row %(row)s, %(column)s: %(value)s is not "
+                                "accepted (%(kind)s).",
+                                row=index,
+                                column=column.name,
+                                value=value or self.env._("no value"),
+                                kind=kind[column.value_type],
+                            ),
+                        }
+                    )
+            typed_rows.append(typed)
+        return typed_rows, errors
 
     def _group_rows(self, fieldnames, rows):
         """Return the units of the file as ``{key: rows}``.
@@ -381,12 +420,21 @@ class DataImportLog(models.Model):
             return None
         return self.file_name, self._write_rows(fieldnames, rows)
 
+    def _header_row(self, fieldnames):
+        """Return the header row of the file the names were read from."""
+        labels = {
+            column.name: column.label
+            for column in self.type_id.column_ids
+            if column.label
+        }
+        return [labels.get(name, name) for name in fieldnames]
+
     def _write_rows_csv(self, fieldnames, rows):
         """Return the rows as a CSV file, in the shape the source came in."""
         stream = io.StringIO(newline="")
         writer = csv.writer(stream, lineterminator="\r\n")
         if self.has_header:
-            writer.writerow(fieldnames)
+            writer.writerow(self._header_row(fieldnames))
         for row in rows:
             writer.writerow([row.get(name, "") for name in fieldnames])
         return stream.getvalue().encode(self.encoding or "utf-8")
@@ -398,7 +446,7 @@ class DataImportLog(models.Model):
         workbook = openpyxl.Workbook()
         sheet = workbook.active
         if self.has_header:
-            sheet.append(fieldnames)
+            sheet.append(self._header_row(fieldnames))
         for row in rows:
             sheet.append([row.get(name, "") for name in fieldnames])
         stream = io.BytesIO()

@@ -73,7 +73,10 @@ class DataImportUnit(models.Model):
         # A job requeued by hand must not run a unit that has its outcome.
         if self.state != "pending":
             return
-        errors = self.log_id._import_unit(self.key, self.rows)
+        rows, errors = self.log_id._typed_rows(self.rows)
+        errors = [dict(error, reference=self.key) for error in errors]
+        if not errors:
+            errors = self.log_id._import_unit(self.key, rows)
         self._create_errors(errors)
         self.state = "rejected" if errors else "done"
         self.log_id._trigger_close()

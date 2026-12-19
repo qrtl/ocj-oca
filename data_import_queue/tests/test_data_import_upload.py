@@ -17,7 +17,14 @@ class TestDataImportUpload(TransactionCase):
         super().setUpClass()
         cls.env = cls.env(context=dict(cls.env.context, queue_job__no_delay=True))
         cls.type = cls.env["data.import.type"].create(
-            {"name": "Feed", "column_names": "doc\nqty", "encoding": "cp932"}
+            {
+                "name": "Feed",
+                "encoding": "cp932",
+                "column_ids": [
+                    Command.create({"name": "doc"}),
+                    Command.create({"name": "qty"}),
+                ],
+            }
         )
         cls.user = new_test_user(
             cls.env,

@@ -172,6 +172,24 @@ class TestDataImportJob(DataImportCase):
             log._parse_file()
         self.assertEqual((log.state, log.unit_total), ("error", 0))
 
+    def test_unit_with_a_value_of_the_wrong_type_is_rejected_unimported(self):
+        import_type = self.env["data.import.type"].create(
+            {
+                "name": "Feed",
+                "unit_column": "key",
+                "column_ids": self._columns(
+                    {"name": "key", "label": "key"},
+                    {"name": "qty", "label": "qty", "value_type": "integer"},
+                ),
+            }
+        )
+        log = import_type._take_in("feed.csv", b"key,qty\nD-1,2\nD-2,two\n")
+        with patch(f"{MODEL}._import_unit", return_value=[]) as import_unit:
+            log._parse_file()
+        import_unit.assert_called_once_with("D-1", [{"key": "D-1", "qty": 2}])
+        self.assertEqual(log.unit_ids.mapped("state"), ["done", "rejected"])
+        self.assertEqual(log.error_ids.reference, "D-2")
+
     def test_empty_file_is_done_not_error(self):
         log = self._create_log(content=b"a,b\n")
         log._parse_file()

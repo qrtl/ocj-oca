@@ -89,6 +89,15 @@ Import Types, or ship one as data, with that code, the format and
 encoding of its files, the names of their columns where they are read by
 position, and the unit column where rows have to be imported together.
 
+The columns of an import type name the values of a row, give each its
+type (text, integer, decimal, date, date and time) and say whether it is
+required. A unit with a value its column does not allow is rejected
+before its import is called, and the import receives the values
+converted: ``int``, ``float``, ``date``, ``datetime`` (as the file gives
+it, with no time zone applied), and ``None`` where a typed column is
+empty. Columns without a header are read by position; with a header on
+each, they are found by it, and a file that lacks one is refused.
+
 Users then import a file from Data Import > Import a File. To take a
 file in from code, hand its name and content to the import type:
 
