@@ -74,7 +74,7 @@
     <menuitem
         id="menu_data_import_pickup"
         action="data_import_pickup_action"
-        parent="data_import_log.menu_data_import_setting"
+        parent="data_import_queue.menu_data_import_setting"
         sequence="10"
     />
 </odoo>

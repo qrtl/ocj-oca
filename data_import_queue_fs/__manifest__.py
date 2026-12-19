@@ -1,7 +1,7 @@
 # Copyright 2026 Quartile (https://www.quartile.co)
 # License LGPL-3.0 or later (https://www.gnu.org/licenses/lgpl).
 {
-    "name": "Data Import Log from Filesystem",
+    "name": "Data Import Queue from Filesystem",
     "summary": "Pick import files up from a filesystem storage and log them",
     "version": "19.0.1.1.0",
     "category": "Tools",
@@ -9,7 +9,7 @@
     "maintainers": ["AungKoKoLin1997"],
     "website": "https://github.com/OCA/server-tools",
     "license": "LGPL-3",
-    "depends": ["data_import_log", "fs_storage"],
+    "depends": ["data_import_queue", "fs_storage"],
     "data": [
         "security/ir.model.access.csv",
         "views/data_import_pickup_views.xml",

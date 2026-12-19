@@ -13,6 +13,6 @@ to the error directory on their own, for the sender to correct and resend. One
 that could not be read is moved to the error directory whole. A file whose
 earlier import succeeded in full is left where it is.
 
-It relies on `data_import_log` for the log and on `fs_storage` for the
+It relies on `data_import_queue` for the log and on `fs_storage` for the
 transport, which is any filesystem fsspec supports — sftp, S3, or a local
 directory.

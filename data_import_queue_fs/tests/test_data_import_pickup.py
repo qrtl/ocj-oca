@@ -11,11 +11,11 @@ from odoo.tools import mute_logger
 
 from ..models.data_import_pickup import SCAN_LOCK_KEY
 
-LOG_MODEL = "odoo.addons.data_import_log.models.data_import_log.DataImportLog"
+LOG_MODEL = "odoo.addons.data_import_queue.models.data_import_log.DataImportLog"
 PICKUP_MODEL = (
-    "odoo.addons.data_import_log_fs.models.data_import_pickup.DataImportPickup"
+    "odoo.addons.data_import_queue_fs.models.data_import_pickup.DataImportPickup"
 )
-UNIT_MODEL = "odoo.addons.data_import_log.models.data_import_unit.DataImportUnit"
+UNIT_MODEL = "odoo.addons.data_import_queue.models.data_import_unit.DataImportUnit"
 FEED = b"key,qty\nD-1,2\nD-2,3\n"
 
 
@@ -114,7 +114,7 @@ class TestDataImportPickup(TransactionCase):
         second = self.pickup.copy({"name": "Second Feed", "sequence": 1})
         scanned = []
         with patch(
-            "odoo.addons.data_import_log_fs.models.data_import_pickup"
+            "odoo.addons.data_import_queue_fs.models.data_import_pickup"
             ".DataImportPickup._scan_one",
             lambda self, logs: scanned.append(self.name) or logs,
         ):
@@ -198,7 +198,7 @@ class TestDataImportPickup(TransactionCase):
         self.fs.rm("in", recursive=True)
         self.assertFalse(self.pickup._scan())
 
-    @mute_logger("odoo.addons.data_import_log.models.data_import_log")
+    @mute_logger("odoo.addons.data_import_queue.models.data_import_log")
     def test_unreadable_file_is_isolated_whole(self):
         # Latin-1 content read as UTF-8: the file itself cannot be read.
         self._put("feed.csv", "réf,qty\nD-1,2\n".encode("iso-8859-1"))
@@ -277,7 +277,7 @@ class TestDataImportPickup(TransactionCase):
         self.assertEqual(second.unit_total, 1)
         self.assertEqual(self._names("done"), ["feed.csv"])
 
-    @mute_logger("odoo.addons.data_import_log.models.data_import_log")
+    @mute_logger("odoo.addons.data_import_queue.models.data_import_log")
     def test_without_processing_path_unreadable_file_is_isolated(self):
         self._without_processing_path()
         self._put("feed.csv", "réf,qty\nD-1,2\n".encode("iso-8859-1"))
@@ -286,7 +286,7 @@ class TestDataImportPickup(TransactionCase):
         self.assertEqual(self._names("in"), [])
         self.assertEqual(self._names("error"), ["feed.csv"])
 
-    @mute_logger("odoo.addons.data_import_log_fs.models.data_import_pickup")
+    @mute_logger("odoo.addons.data_import_queue_fs.models.data_import_pickup")
     def test_one_broken_pickup_does_not_stop_the_others(self):
         # A backend that cannot be reached: no host for the sftp protocol.
         broken_backend = self.env["fs.storage"].create(
@@ -323,7 +323,7 @@ class TestDataImportPickup(TransactionCase):
             lambda message: message.subtype_id == self.env.ref("mail.mt_comment")
         )
 
-    @mute_logger("odoo.addons.data_import_log_fs.models.data_import_pickup")
+    @mute_logger("odoo.addons.data_import_queue_fs.models.data_import_pickup")
     def test_failed_scan_is_announced_once(self):
         manager = self.env.ref("base.user_admin")
         manager.group_ids = [(4, self.env.ref("queue_job.group_queue_job_manager").id)]
