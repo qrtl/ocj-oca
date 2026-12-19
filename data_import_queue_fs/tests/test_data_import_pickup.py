@@ -6,6 +6,7 @@ from unittest.mock import patch
 import fsspec
 import psycopg2
 
+from odoo import Command
 from odoo.tests import TransactionCase
 from odoo.tools import mute_logger
 
@@ -83,7 +84,10 @@ class TestDataImportPickup(TransactionCase):
 
     def test_file_is_read_as_its_import_type_says(self):
         # The header says something else: the columns are read by position.
-        self.type.column_names = "doc\nqty"
+        self.type.column_ids = [
+            Command.create({"name": "doc"}),
+            Command.create({"name": "qty"}),
+        ]
         self._put("feed.csv", b"A,B\nD-1,2\n")
         with patch(f"{LOG_MODEL}._import_unit", return_value=[]):
             logs = self.pickup._scan()
@@ -91,7 +95,7 @@ class TestDataImportPickup(TransactionCase):
         self.assertEqual(
             logs._read_rows(), (["doc", "qty"], [{"doc": "D-1", "qty": "2"}])
         )
-        self.type.column_names = False
+        self.type.column_ids = [Command.clear()]
 
     def test_file_still_being_imported_is_not_overwritten(self):
         self._put("feed.csv")
