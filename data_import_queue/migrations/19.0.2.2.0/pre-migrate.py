@@ -72,3 +72,21 @@ def migrate(cr, version):
     for table in TABLES:
         if sql.column_exists(cr, table, "type_id"):
             sql.rename_column(cr, table, "type_id", "profile_id")
+    # Their names change with the data, and a translation of the former name
+    # would be kept over the one the module ships.
+    for table, xml_id in (
+        ("ir_ui_menu", "menu_data_import_profile"),
+        ("ir_act_window", "data_import_profile_action"),
+    ):
+        cr.execute(
+            SQL(
+                """
+                UPDATE %s
+                   SET name = jsonb_build_object('en_US', name->>'en_US')
+                 WHERE id = (SELECT res_id FROM ir_model_data
+                              WHERE module = 'data_import_queue' AND name = %s)
+                """,
+                SQL.identifier(table),
+                xml_id,
+            )
+        )
