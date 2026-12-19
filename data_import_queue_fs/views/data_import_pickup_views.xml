@@ -29,7 +29,7 @@
                     <group>
                         <group string="Source">
                             <field name="backend_id" />
-                            <field name="type_id" />
+                            <field name="profile_id" />
                             <field name="filename_pattern" />
                         </group>
                         <group string="Directories">
@@ -60,7 +60,7 @@
                 <field name="name" />
                 <field name="backend_id" />
                 <field name="path_in" />
-                <field name="type_id" />
+                <field name="profile_id" />
                 <field name="company_id" groups="base.group_multi_company" />
                 <field name="scan_failed_since" optional="show" />
             </list>

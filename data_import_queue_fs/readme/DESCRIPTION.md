@@ -1,7 +1,7 @@
 This module picks import files up from a filesystem storage and logs them.
 
 A pick-up definition is a storage backend, the directories a file travels
-through, the pattern the files are named by and their import type. A
+through, the pattern the files are named by and their import profile. A
 scheduled scan lists the incoming directory, skips the files still being
 written, creates one import log per file with the file attached, and holds the
 file aside while it is imported, so that a later scan neither takes it again

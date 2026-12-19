@@ -37,7 +37,7 @@ them.
 
 A pick-up definition is a storage backend, the directories a file
 travels through, the pattern the files are named by and their import
-type. A scheduled scan lists the incoming directory, skips the files
+profile. A scheduled scan lists the incoming directory, skips the files
 still being written, creates one import log per file with the file
 attached, and holds the file aside while it is imported, so that a later
 scan neither takes it again nor overwrites it.
@@ -64,8 +64,8 @@ Usage
 Create a storage backend (``fs_storage``), then a pick-up under Data
 Import > Data Import Settings > Data Import Pick-ups, giving it the
 incoming, processing, done and error directories relative to that
-backend, the pattern its files are named by, and the import type of its
-files, which says how they are read and imported.
+backend, the pattern its files are named by, and the import profile of
+its files, which says how they are read and imported.
 
 Leave the processing directory empty when the storage offers none: a
 file then stays in the incoming directory while it is imported, and its
@@ -84,7 +84,7 @@ the users of the "Job Queue Manager" group, who are made its followers;
 the failures after it only update the error shown on the pick-up, until
 a scan succeeds and clears it.
 
-See ``data_import_queue`` for how an import type is defined and its
+See ``data_import_queue`` for how an import profile is defined and its
 import implemented.
 
 Bug Tracker

@@ -33,12 +33,12 @@ class TestDataImportPickup(TransactionCase):
                 "directory_path": "/test_pickup",
             }
         )
-        cls.type = cls.env["data.import.type"].create({"name": "Test Feed"})
+        cls.profile = cls.env["data.import.profile"].create({"name": "Test Feed"})
         cls.pickup = cls.env["data.import.pickup"].create(
             {
                 "name": "Test Feed",
                 "backend_id": cls.backend.id,
-                "type_id": cls.type.id,
+                "profile_id": cls.profile.id,
             }
         )
 
@@ -84,18 +84,18 @@ class TestDataImportPickup(TransactionCase):
 
     def test_file_is_read_as_its_import_type_says(self):
         # The header says something else: the columns are read by position.
-        self.type.column_ids = [
+        self.profile.column_ids = [
             Command.create({"name": "doc"}),
             Command.create({"name": "qty"}),
         ]
         self._put("feed.csv", b"A,B\nD-1,2\n")
         with patch(f"{LOG_MODEL}._import_unit", return_value=[]):
             logs = self.pickup._scan()
-        self.assertEqual(logs.type_id, self.type)
+        self.assertEqual(logs.profile_id, self.profile)
         self.assertEqual(
             logs._read_rows(), (["doc", "qty"], [{"doc": "D-1", "qty": "2"}])
         )
-        self.type.column_ids = [Command.clear()]
+        self.profile.column_ids = [Command.clear()]
 
     def test_file_still_being_imported_is_not_overwritten(self):
         self._put("feed.csv")
@@ -343,7 +343,7 @@ class TestDataImportPickup(TransactionCase):
             {
                 "name": "Broken Feed",
                 "backend_id": broken_backend.id,
-                "type_id": self.type.id,
+                "profile_id": self.profile.id,
             }
         )
         self._put("feed.csv")
@@ -361,7 +361,7 @@ class TestDataImportPickup(TransactionCase):
             {
                 "name": "Unreachable Feed",
                 "backend_id": backend.id,
-                "type_id": self.type.id,
+                "profile_id": self.profile.id,
             }
         )
 

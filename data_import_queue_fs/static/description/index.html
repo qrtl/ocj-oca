@@ -379,7 +379,7 @@ ul.auto-toc {
 them.</p>
 <p>A pick-up definition is a storage backend, the directories a file
 travels through, the pattern the files are named by and their import
-type. A scheduled scan lists the incoming directory, skips the files
+profile. A scheduled scan lists the incoming directory, skips the files
 still being written, creates one import log per file with the file
 attached, and holds the file aside while it is imported, so that a later
 scan neither takes it again nor overwrites it.</p>
@@ -410,8 +410,8 @@ local directory.</p>
 <p>Create a storage backend (<tt class="docutils literal">fs_storage</tt>), then a pick-up under Data
 Import &gt; Data Import Settings &gt; Data Import Pick-ups, giving it the
 incoming, processing, done and error directories relative to that
-backend, the pattern its files are named by, and the import type of its
-files, which says how they are read and imported.</p>
+backend, the pattern its files are named by, and the import profile of
+its files, which says how they are read and imported.</p>
 <p>Leave the processing directory empty when the storage offers none: a
 file then stays in the incoming directory while it is imported, and its
 open import log keeps a later scan from taking it again. A file replaced
@@ -426,7 +426,7 @@ first scan that succeeds. The first failure is posted on the pick-up for
 the users of the “Job Queue Manager” group, who are made its followers;
 the failures after it only update the error shown on the pick-up, until
 a scan succeeds and clears it.</p>
-<p>See <tt class="docutils literal">data_import_queue</tt> for how an import type is defined and its
+<p>See <tt class="docutils literal">data_import_queue</tt> for how an import profile is defined and its
 import implemented.</p>
 </div>
 <div class="section" id="bug-tracker">

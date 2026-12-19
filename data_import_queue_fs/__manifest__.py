@@ -3,7 +3,7 @@
 {
     "name": "Data Import Queue from Filesystem",
     "summary": "Pick import files up from a filesystem storage and log them",
-    "version": "19.0.1.1.0",
+    "version": "19.0.1.2.0",
     "category": "Tools",
     "author": "Quartile, Odoo Community Association (OCA)",
     "maintainers": ["AungKoKoLin1997"],

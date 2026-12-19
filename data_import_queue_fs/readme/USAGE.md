@@ -1,7 +1,7 @@
 Create a storage backend (`fs_storage`), then a pick-up under
 Data Import > Data Import Settings > Data Import Pick-ups, giving it the
 incoming, processing, done and error directories relative to that backend, the
-pattern its files are named by, and the import type of its files, which says
+pattern its files are named by, and the import profile of its files, which says
 how they are read and imported.
 
 Leave the processing directory empty when the storage offers none: a file then
@@ -18,5 +18,5 @@ succeeds. The first failure is posted on the pick-up for the users of the "Job
 Queue Manager" group, who are made its followers; the failures after it only
 update the error shown on the pick-up, until a scan succeeds and clears it.
 
-See `data_import_queue` for how an import type is defined and its import
+See `data_import_queue` for how an import profile is defined and its import
 implemented.

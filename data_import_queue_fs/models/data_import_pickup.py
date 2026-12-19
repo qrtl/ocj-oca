@@ -56,9 +56,9 @@ class DataImportPickup(models.Model):
         default=r".*\.csv$",
         help="Only the files whose name matches this regular expression are picked up.",
     )
-    type_id = fields.Many2one(
-        "data.import.type",
-        string="Import Type",
+    profile_id = fields.Many2one(
+        "data.import.profile",
+        string="Import Profile",
         required=True,
         ondelete="restrict",
         help="What the files carry, which decides how they are read and imported.",
@@ -127,7 +127,7 @@ class DataImportPickup(models.Model):
             return self.env["data.import.log"]
         with fs.open(source, "rb") as fh:
             content = fh.read()
-        log = self.type_id._take_in(
+        log = self.profile_id._take_in(
             name, content, pickup_id=self.id, company_id=self.company_id.id
         )
         if not log:
