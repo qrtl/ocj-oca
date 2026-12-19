@@ -38,7 +38,7 @@ class TestDataImportLog(DataImportCase):
         reader = new_test_user(
             self.env,
             login="import_reader",
-            groups="base.group_user,data_import_log.group_data_import_log",
+            groups="base.group_user,data_import_queue.group_data_import_log",
         )
         self.assertTrue(log.with_user(reader).read(["file_data"])[0]["file_data"])
 

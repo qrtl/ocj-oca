@@ -174,7 +174,7 @@ class TestDataImportJob(DataImportCase):
         self.assertEqual(log.state, "done")
         self.assertFalse(log.error_ids)
 
-    @mute_logger("odoo.addons.data_import_log.models.data_import_log")
+    @mute_logger("odoo.addons.data_import_queue.models.data_import_log")
     def test_unreadable_file_is_flagged_and_closed(self):
         # Latin-1 content read as UTF-8, then not an Excel file at all.
         csv_log = self._create_log(content="réf,qty\nD-1,2\n".encode("iso-8859-1"))
@@ -188,7 +188,7 @@ class TestDataImportJob(DataImportCase):
             self.assertEqual(log.unit_total, 0)
             self.assertTrue(log.error_ids)
 
-    @mute_logger("odoo.addons.data_import_log.models.data_import_log")
+    @mute_logger("odoo.addons.data_import_queue.models.data_import_log")
     def test_grouping_that_raises_closes_the_file(self):
         log = self._create_log()
 

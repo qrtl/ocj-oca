@@ -309,7 +309,7 @@ class DataImportLog(models.Model):
     @api.model
     def _trigger_close(self):
         """Ask for the closing check to run once this transaction is committed."""
-        self.env.ref("data_import_log.data_import_log_cron_close")._trigger()
+        self.env.ref("data_import_queue.data_import_log_cron_close")._trigger()
 
     def _outcome_state(self):
         if self.file_error:

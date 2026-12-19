@@ -6,7 +6,7 @@ from unittest.mock import patch
 
 from odoo.tests import TransactionCase
 
-MODEL = "odoo.addons.data_import_log.models.data_import_log.DataImportLog"
+MODEL = "odoo.addons.data_import_queue.models.data_import_log.DataImportLog"
 
 
 class DataImportCase(TransactionCase):

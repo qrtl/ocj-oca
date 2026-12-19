@@ -1,7 +1,7 @@
 # Copyright 2020-2026 Quartile (https://www.quartile.co)
 # License LGPL-3.0 or later (https://www.gnu.org/licenses/lgpl).
 {
-    "name": "Data Import Log",
+    "name": "Data Import Queue",
     "summary": "Import files in the background, with a log and errors per unit",
     "version": "19.0.2.0.0",
     "category": "Tools",

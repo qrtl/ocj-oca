@@ -21,7 +21,7 @@ class TestDataImportUpload(TransactionCase):
         cls.user = new_test_user(
             cls.env,
             login="import_uploader",
-            groups="base.group_user,data_import_log.group_data_import_log",
+            groups="base.group_user,data_import_queue.group_data_import_log",
         )
 
     def _upload(self, content):
