@@ -1051,15 +1051,6 @@ msgid "Followers (Partners)"
 msgstr "フォロワー (取引先)"
 
 #. module: edi_core_oca
-#: model:ir.model.fields,help:edi_core_oca.field_edi_exchange_type__exchange_filename_pattern
-msgid ""
-"For output exchange types this should be a formatting string with the following variables available (to be used between brackets, `{}`): `exchange_record`, `record_name`, `type` and `dt`. For instance, a valid string would be {record_name}-{type.code}-{dt}\n"
-"For input exchange types related to storage backends it should be a regex expression to filter the files to be fetched from the pending directory in the related storage. E.g: `.*my-type-[0-9]*.\\.csv`"
-msgstr ""
-"出力の取引タイプでは、次の変数を波括弧 `{}` で囲んで使える書式文字列を指定します: `exchange_record`、`record_name`、`type`、`dt`。例: {record_name}-{type.code}-{dt}\n"
-"ストレージバックエンドを使う入力の取引タイプでは、ストレージの保留ディレクトリから取得するファイルを絞り込む正規表現を指定します。例: `.*my-type-[0-9]*.\\.csv`"
-
-#. module: edi_core_oca
 #: model_terms:ir.ui.view,arch_db:edi_core_oca.edi_exchange_type_rule_view_form
 msgid "Form"
 msgstr "フォーム"
@@ -1842,3 +1833,32 @@ msgstr "送信エラー"
 #: code:addons/edi_core_oca/models/edi_configuration.py:0
 msgid "id"
 msgstr "id"
+
+#. module: edi_core_oca
+#: model:ir.model.fields,help:edi_core_oca.field_edi_exchange_type__exchange_filename_pattern
+msgid ""
+"For output exchange types this should be a formatting string with the following variables available (to be used between brackets, `{}`): `exchange_record`, `record_name`, `type`, `dt` and `seq`. For instance, a valid string would be {record_name}-{type.code}-{dt}-{seq}\n"
+"For more information:\n"
+"- `exchange_record` means exchange record\n"
+"- `record_name` means name of the exchange record\n"
+"- `type` means code of the exchange record type\n"
+"- `dt` means datetime\n"
+"- `seq` means sequence. You need a sequence to be defined in `Exchange Filename Sequence` to use `seq`\n"
+msgstr ""
+"出力の取引タイプでは、次の変数を波括弧 `{}` で囲んで使える書式文字列を指定します: `exchange_record`、`record_name`、`type`、`dt`、`seq`。例: {record_name}-{type.code}-{dt}-{seq}\n"
+"補足:\n"
+"- `exchange_record` は取引レコード\n"
+"- `record_name` は取引レコードの名称\n"
+"- `type` は取引タイプのコード\n"
+"- `dt` は日時\n"
+"- `seq` は連番。`seq` を使うには「取引ファイル名の付番」に付番を設定してください\n"
+
+#. module: edi_core_oca
+#: model:ir.actions.server,name:edi_core_oca.cron_edi_configuration_daily_ir_actions_server
+msgid "EDI configuration daily trigger"
+msgstr "EDI設定: 日次トリガ"
+
+#. module: edi_core_oca
+#: model:ir.actions.server,name:edi_core_oca.cron_edi_configuration_hourly_ir_actions_server
+msgid "EDI configuration hourly trigger"
+msgstr "EDI設定: 毎時トリガ"
