@@ -3,5 +3,6 @@ PyYAML
 fsspec>=2024.5.0
 jaconv
 jsonschema
+openpyxl
 openupgradelib
 requests
