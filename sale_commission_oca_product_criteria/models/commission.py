@@ -126,10 +126,11 @@ class CommissionItem(models.Model):
         "products belonging to this category or its children categories. "
         "Keep empty otherwise.",
     )
+    # No domain here: Odoo also applies it when reading and searching the field,
+    # so a customer that stops matching it would drop out of the rule.
     partner_ids = fields.Many2many(
         "res.partner",
         string="Customers",
-        domain=["|", ("is_company", "=", True), ("parent_id", "=", False)],
         help="Specify customers if this rule only applies to the orders and "
         "invoices of these customers. Keep empty otherwise. A rule for "
         "customers applies before the rules for every customer at the same "

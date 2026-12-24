@@ -181,6 +181,7 @@
                             <field
                                 name="partner_ids"
                                 widget="many2many_tags"
+                                domain="['|', ('is_company', '=', True), ('parent_id', '=', False)]"
                                 options="{'no_create': True}"
                             />
                             <field name="min_qty" />

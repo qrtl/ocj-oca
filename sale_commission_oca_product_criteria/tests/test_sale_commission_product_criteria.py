@@ -518,3 +518,25 @@ class TestSaleCommissionProductCriteria(TestSaleCommission):
         self.assertEqual(so.order_line.agent_ids.amount, 10)
         with self.assertRaises(ValidationError):
             customer_items[0].partner_ids = [Command.link(address.id)]
+
+    def test_item_customer_gets_parent(self):
+        """A rule keeps its customers, instead of applying to every customer, once
+        one of them gets a parent company."""
+        customer = self.env["res.partner"].create({"name": "Test customer"})
+        item = self.env["commission.item"].create(
+            {
+                "commission_id": self.rules_commission_id.id,
+                "based_on": "sol",
+                "applied_on": "3_global",
+                "commission_type": "fixed",
+                "fixed_amount": 7,
+                "partner_ids": [Command.set(customer.ids)],
+            }
+        )
+        customer.parent_id = self.env["res.partner"].create(
+            {"name": "Test parent company", "is_company": True}
+        )
+        item.invalidate_recordset()
+        self.assertEqual(item.partner_ids, customer)
+        invoice = self._create_invoice_no_co(self.product_1, self.partner2)
+        self.assertEqual(invoice.invoice_line_ids.agent_ids.amount, 10)
