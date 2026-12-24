@@ -82,7 +82,9 @@ class EDIExchangeRecord(models.Model):
         return res
 
     def _split_documents(self):
-        return self.related_exchange_ids.filtered("split_key")
+        # In the order their documents first appear in the file; the framework's
+        # own order lists the latest exchanged first.
+        return self.related_exchange_ids.filtered("split_key").sorted("id")
 
     def _split_rows(self):
         """Return the rows this document was given."""
