@@ -2,6 +2,11 @@
 2.  Create a Commission Type with type = "Product criteria".
 3.  Create multiple rules based on variant/product/category or global.
 4.  On each rule, optionally set:
+    - **Customers**: only apply this rule to the orders and the invoices
+      of these customers, matched on the commercial partner of the
+      invoice address of the order or of the partner of the invoice. At
+      the same product level, a rule for the customer applies before a
+      rule for every customer.
     - **Per unit** (for fixed-amount rules): multiply the amount by the
       line quantity, expressed in the default unit of measure of the
       product.

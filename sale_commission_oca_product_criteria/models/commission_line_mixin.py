@@ -32,6 +32,13 @@ class CommissionLineMixin(models.AbstractModel):
         """Return the company of the document the line belongs to."""
         return self.object_id.company_id or self.env.company
 
+    def _get_commission_partner(self):
+        """Return the commercial partner the rules for a customer are matched on.
+
+        Overridden in sale.order.line.agent and account.invoice.line.agent.
+        """
+        return self.env["res.partner"]
+
     def _get_commission_items_domain(
         self, commission, product, quantity=0.0, date=None
     ):
@@ -46,6 +53,9 @@ class CommissionLineMixin(models.AbstractModel):
             # A commission is shared by every company while its items are not,
             # so only the items of the company of the document can apply to it.
             ("company_id", "in", [self._get_commission_company().id, False]),
+            "|",
+            ("partner_ids", "=", False),
+            ("partner_ids", "in", self._get_commission_partner().ids),
             "|",
             ("product_tmpl_id", "=", False),
             ("product_tmpl_id", "=", product.product_tmpl_id.id),
@@ -98,7 +108,8 @@ class CommissionLineMixin(models.AbstractModel):
         """Select the best matching commission item.
 
         The model ordering returns the best candidate first: most specific
-        applied_on level, then highest min_qty, then most specific category.
+        applied_on level, then a rule for the customer, then highest min_qty,
+        then most specific category.
         """
         return self.env["commission.item"].search(
             self._get_commission_items_domain(commission, product, quantity, date),

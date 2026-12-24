@@ -12,6 +12,9 @@ class AccountInvoiceLineAgent(models.Model):
     def _get_line_uom(self):
         return self.object_id.product_uom_id
 
+    def _get_commission_partner(self):
+        return self.invoice_id.commercial_partner_id
+
     def _get_commission_date(self):
         return self.invoice_date or super()._get_commission_date()
 
@@ -32,6 +35,7 @@ class AccountInvoiceLineAgent(models.Model):
         "object_id.currency_id",
         "commission_id",
         "invoice_date",
+        "invoice_id.commercial_partner_id",
     )
     def _compute_amount(self):  # pylint: disable=W8110 # Computes don't return
         for line in self:

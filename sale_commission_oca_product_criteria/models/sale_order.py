@@ -22,6 +22,10 @@ class SaleOrderLineAgent(models.Model):
     def _get_commission_currency(self):
         return self.object_id.currency_id
 
+    def _get_commission_partner(self):
+        # The invoice address, as it becomes the partner of the invoice
+        return self.object_id.order_id.partner_invoice_id.commercial_partner_id
+
     def _get_commission_date(self):
         order = self.object_id.order_id
         if not order.date_order:
@@ -36,6 +40,7 @@ class SaleOrderLineAgent(models.Model):
         "object_id.product_uom_id",
         "object_id.currency_id",
         "object_id.order_id.date_order",
+        "object_id.order_id.partner_invoice_id.commercial_partner_id",
     )
     def _compute_amount(self):  # pylint: disable=W8110 # Computes don't return
         for line in self:
