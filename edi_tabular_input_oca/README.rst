@@ -121,10 +121,13 @@ promote its widespread use.
 .. |maintainer-yostashiro| image:: https://github.com/yostashiro.png?size=40px
     :target: https://github.com/yostashiro
     :alt: yostashiro
+.. |maintainer-AungKoKoLin1997| image:: https://github.com/AungKoKoLin1997.png?size=40px
+    :target: https://github.com/AungKoKoLin1997
+    :alt: AungKoKoLin1997
 
-Current `maintainer <https://odoo-community.org/page/maintainer-role>`__:
+Current `maintainers <https://odoo-community.org/page/maintainer-role>`__:
 
-|maintainer-yostashiro| 
+|maintainer-yostashiro| |maintainer-AungKoKoLin1997| 
 
 This module is part of the `OCA/edi-framework <https://github.com/OCA/edi-framework/tree/19.0/edi_tabular_input_oca>`_ project on GitHub.
 

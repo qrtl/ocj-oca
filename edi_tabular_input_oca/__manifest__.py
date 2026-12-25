@@ -7,7 +7,7 @@
     "version": "19.0.1.0.0",
     "category": "EDI",
     "author": "Quartile, Odoo Community Association (OCA)",
-    "maintainers": ["yostashiro"],
+    "maintainers": ["yostashiro", "AungKoKoLin1997"],
     "website": "https://github.com/OCA/edi-framework",
     "license": "LGPL-3",
     "depends": ["edi_core_oca"],
