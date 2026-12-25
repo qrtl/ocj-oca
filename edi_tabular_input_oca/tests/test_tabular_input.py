@@ -51,6 +51,14 @@ class TestTabularInput(TabularInputCase):
         self.env["edi.exchange.record"]._cron_split_conclude()
         self.assertTrue(record.split_concluded)
 
+    def test_rows_in_error_keep_the_order_of_the_file(self):
+        # Not the framework's order, latest exchanged first, read from the database.
+        record = self._file("doc,name\nA,bad\nB,b1\nC,bad\n")
+        self._process(record)
+        self._process(record._split_documents())
+        record.invalidate_recordset(["related_exchange_ids"])
+        self.assertEqual([row["doc"] for row in record._split_error_rows()], ["A", "C"])
+
     def test_documents_are_named_by_their_column_or_their_row(self):
         # A row without a document is one of its own.
         record = self._file("doc,name\nA,a1\n,lost\nA,a2\n")
