@@ -5,4 +5,6 @@ jaconv
 jsonschema
 openpyxl
 openupgradelib
+pysaml2
 requests
+responses
